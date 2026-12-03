@@ -1,6 +1,7 @@
 {
   "version": "37.0",
   "revision": 3,
+  "source_epoch": 1781652681,
   "android_version": "17",
   "extension_level": "22",
   "manifest": {
@@ -211,10 +212,10 @@
       "url": "https://github.com/aosstudio/aosp-host-tools/releases/download/latest/aosstudio-aosp-host-tools-java-17.0.0_r1-linux-x86_64.tar.gz",
       "role": "tool"
     },
-    "aosstudio-jdk-21.0.13.1-2-linux-x86_64.tar.gz": {
+    "aosstudio-jdk-21.0.13.1-2-x86_64-linux-gnu.tar.gz": {
       "license": "GPL-2.0-only WITH Classpath-exception-2.0",
-      "sha256": "38ea3237e496258a103aa482a7733a08bef94572473625d47a2f5a9854948840",
-      "url": "https://github.com/aosstudio/jdk/releases/download/latest/aosstudio-jdk-21.0.13.1-2-linux-x86_64.tar.gz",
+      "sha256": "2fdcd9dbbba6c80dfd9a96422ce6efefa6b84d2dfb04ff01e59e072872afe9d5",
+      "url": "https://github.com/aosstudio/jdk/releases/download/latest/aosstudio-jdk-21.0.13.1-2-x86_64-linux-gnu.tar.gz",
       "role": "tool"
     },
     "asm-9.9.jar": {
@@ -235,9 +236,9 @@
       "license": "BSD-3-Clause",
       "role": "java-dependency"
     },
-    "aosstudio-build-tools-36.0.0-linux-x86_64.zip": {
-      "url": "https://github.com/aosstudio/build-tools/releases/download/latest/aosstudio-build-tools-36.0.0-linux-x86_64.zip",
-      "sha256": "f4238d09a4680d1f292599f0fd85855614703b1666e438694a2d8ea7366e64e5",
+    "aosstudio-build-tools-nightly-36.0.0-x86_64-linux-gnu.zip": {
+      "url": "https://github.com/aosstudio/build-tools/releases/download/latest/aosstudio-build-tools-nightly-36.0.0-x86_64-linux-gnu.zip",
+      "sha256": "f906aef92fdcd4ed7cfec1b252bee0e65068b705455d8c1130eb64d5fb4f7a83",
       "license": "Apache-2.0 and bundled upstream notices",
       "role": "verification"
     }

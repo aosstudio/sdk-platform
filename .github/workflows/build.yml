@@ -6,20 +6,27 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   linux-x86_64:
     runs-on: ubuntu-26.04
+    container: docker.io/library/debian:trixie-slim@sha256:ab3b3c8c5159eebfca4376430132d53c4d425f869c765ecbe47177a030da575d
     steps:
+      - name: Install system tools
+        run: |
+          apt-get update
+          apt-get install --yes --no-install-recommends ca-certificates curl git make patch python3 unzip util-linux
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.14'
+          submodules: true
 
       - name: Build SDK Platform
-        run: make build PYTHON=python
+        run: make build
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -28,10 +35,11 @@ jobs:
             out/dist/aosstudio-sdk-platform-*.zip
             out/dist/aosstudio-system-stubs-*.jar
           compression-level: 0
+          overwrite: true
           if-no-files-found: error
 
       - name: Verify packages
-        run: make verify PYTHON=python
+        run: make verify
 
   publish:
     needs: linux-x86_64
@@ -48,38 +56,25 @@ jobs:
           name: aosstudio-sdk-platform
           path: out/dist
 
-      - name: Publish nightly release
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+      - name: Prepare Nightly assets
+        id: nightly
         run: |
           shopt -s nullglob
           platform=(out/dist/aosstudio-sdk-platform-*.zip)
           system=(out/dist/aosstudio-system-stubs-*.jar)
           test "${#platform[@]}" -eq 1
           test "${#system[@]}" -eq 1
-          assets=("${platform[0]}" "${system[0]}")
-          for asset in "${assets[@]}"; do
-            test -s "$asset"
-          done
+          test -s "${platform[0]}"
+          test -s "${system[0]}"
+          platform_nightly="out/dist/aosstudio-sdk-platform-nightly-${platform[0]#out/dist/aosstudio-sdk-platform-}"
+          system_nightly="out/dist/aosstudio-system-stubs-nightly-${system[0]#out/dist/aosstudio-system-stubs-}"
+          mv -- "${platform[0]}" "$platform_nightly"
+          mv -- "${system[0]}" "$system_nightly"
+          printf '%s\n' 'assets<<EOF' "$platform_nightly" "$system_nightly" EOF >> "$GITHUB_OUTPUT"
 
-          tag=latest
-          ref=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" \
-            --jq '.[] | select(.ref == "refs/tags/latest") | .ref')
-          if [[ -n "$ref" ]]; then
-            gh api --silent --method PATCH "repos/$GH_REPO/git/refs/tags/$tag" \
-              -f "sha=$GITHUB_SHA" -F force=true
-          else
-            gh api --silent --method POST "repos/$GH_REPO/git/refs" \
-              -f "ref=refs/tags/$tag" -f "sha=$GITHUB_SHA"
-          fi
-
-          if gh release view "$tag" > /dev/null 2>&1; then
-            gh release upload "$tag" "${assets[@]}" --clobber
-            gh release edit "$tag" --draft=false --prerelease --latest=false \
-              --title 'Nightly build' --notes ''
-          else
-            gh release create "$tag" "${assets[@]}" --verify-tag --prerelease --latest=false \
-              --title 'Nightly build' --notes ''
-          fi
+      - name: Publish Nightly release
+        uses: aosstudio/build-common/actions/publish-nightly@ab761ec845b8f3f53558e25462e55ee77c2f4505
+        env:
+          GH_TOKEN: ${{ github.token }}
+        with:
+          assets: ${{ steps.nightly.outputs.assets }}

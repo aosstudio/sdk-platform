@@ -1,6 +1,7 @@
 """Build an SDK platform and its accompanying System API stubs."""
 
 from collections.abc import Iterable, Sequence
+from datetime import UTC, datetime
 import os
 from pathlib import Path
 import re
@@ -9,14 +10,16 @@ import subprocess
 import tarfile
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-from inputs import CACHE, LOCK_PATH, OUT, ROOT, Lock, digest, fetch_all, read_lock
+from build_common.fetch import sha256_file
+
+from inputs import CACHE, LOCK_PATH, OUT, ROOT, Lock, fetch_all, read_lock
 
 WORK = OUT / "build"
 SOURCES = WORK / "sources"
 TOOLS = WORK / "tools"
 JDK = TOOLS / "jdk"
 TMP = WORK / "tmp"
-ARCHIVE_DATE = "2026-06-05T00:00:00Z"
+ARCHIVE_DATE = datetime.fromtimestamp(read_lock()["source_epoch"], UTC)
 HOST_TOOLS = "aosstudio-aosp-host-tools"
 TOOLS_SUFFIX = "-17.0.0_r1-linux-x86_64"
 COMMANDS = {
@@ -90,7 +93,7 @@ def jar(output: Path, content: Path) -> None:
         JDK / "bin/jar",
         "--create",
         "--date",
-        ARCHIVE_DATE,
+        ARCHIVE_DATE.isoformat(),
         "--file",
         output,
         "-C",
@@ -333,7 +336,17 @@ def build_core(api: Path, public: Path, output: Path) -> None:
         ZipFile(core, "w", compression=ZIP_DEFLATED) as archive,
     ):
         for name in (api / "core-classes.txt").read_text().splitlines():
-            info = ZipInfo(name, (2026, 6, 5, 0, 0, 0))
+            info = ZipInfo(
+                name,
+                (
+                    ARCHIVE_DATE.year,
+                    ARCHIVE_DATE.month,
+                    ARCHIVE_DATE.day,
+                    ARCHIVE_DATE.hour,
+                    ARCHIVE_DATE.minute,
+                    ARCHIVE_DATE.second,
+                ),
+            )
             info.compress_type = ZIP_DEFLATED
             archive.writestr(info, public_jar.read(name))
     run(tool("merge_zips"), "-j", "-D", output, core, mapped_lambda)
@@ -469,7 +482,7 @@ def build(lock: Lock) -> None:
         JDK / "bin/jar",
         "--update",
         "--date",
-        ARCHIVE_DATE,
+        ARCHIVE_DATE.isoformat(),
         "--file",
         system,
         "-C",
@@ -487,9 +500,10 @@ def build(lock: Lock) -> None:
 
 
 def main() -> None:
+    os.umask(0o022)
     lock = read_lock()
     for name, expected in lock["snapshots"].items():
-        if digest(ROOT / name) != expected:
+        if sha256_file(ROOT / name) != expected:
             raise ValueError(f"SHA-256 mismatch for {name}")
     fetch_all(lock)
     if WORK.exists():

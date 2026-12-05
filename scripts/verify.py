@@ -8,7 +8,7 @@ from xml.etree import ElementTree
 from zipfile import ZipFile
 
 from build import SDK_ANNOTATIONS, extract
-from inputs import CACHE, LOCK_PATH, OUT, ROOT, fetch, read_lock
+from inputs import CACHE, OUT, ROOT, fetch, read_lock, selected_files
 
 TESTS = ROOT / "tests"
 
@@ -53,9 +53,7 @@ def verify_layout(platform: Path, system: Path, version: str, revision: int) -> 
             len([name for name in archive.namelist() if name.endswith(".class")])
             == 8490
         )
-        assert archive.read("META-INF/source-inputs.json") == LOCK_PATH.read_bytes()
 
-    assert (platform / "source-inputs.json").read_bytes() == LOCK_PATH.read_bytes()
     properties = (platform / "source.properties").read_text().splitlines()
     assert f"AndroidVersion.ApiLevel={version}" in properties
     assert f"Pkg.Revision={revision}" in properties
@@ -142,7 +140,7 @@ def main() -> None:
         jdk = work / "jdk"
         asm = "asm-9.9.jar"
         fetch(asm, lock["files"][asm])
-        for name, spec in lock["files"].items():
+        for name, spec in selected_files(lock).items():
             if name.startswith("aosstudio-jdk-"):
                 fetch(name, spec)
                 extract(CACHE / name, jdk)

@@ -12,7 +12,16 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from build_common.fetch import sha256_file
 
-from inputs import CACHE, LOCK_PATH, OUT, ROOT, Lock, fetch_all, read_lock
+from inputs import (
+    CACHE,
+    HOST_TRIPLET,
+    OUT,
+    ROOT,
+    Lock,
+    fetch_all,
+    read_lock,
+    selected_files,
+)
 
 WORK = OUT / "build"
 SOURCES = WORK / "sources"
@@ -21,7 +30,7 @@ JDK = TOOLS / "jdk"
 TMP = WORK / "tmp"
 ARCHIVE_DATE = datetime.fromtimestamp(read_lock()["source_epoch"], UTC)
 HOST_TOOLS = "aosstudio-aosp-host-tools"
-TOOLS_SUFFIX = "-17.0.0_r1-linux-x86_64"
+TOOLS_VERSION = "17.0.0_r1"
 COMMANDS = {
     "metalava": "java",
     "sdkparcelables": "java",
@@ -41,7 +50,10 @@ SDK_ANNOTATIONS = (
 
 
 def tool(command: str) -> Path:
-    return TOOLS / f"{HOST_TOOLS}-{COMMANDS[command]}{TOOLS_SUFFIX}" / "bin" / command
+    group = COMMANDS[command]
+    host_suffix = "" if group == "java" else f"-{HOST_TRIPLET}"
+    directory = f"{HOST_TOOLS}-{group}-{TOOLS_VERSION}{host_suffix}"
+    return TOOLS / directory / "bin" / command
 
 
 def run(command: Path | str, *args: Path | str) -> None:
@@ -65,7 +77,7 @@ def extract(source: Path, destination: Path) -> None:
 
 
 def stage(lock: Lock) -> None:
-    for name, spec in lock["files"].items():
+    for name, spec in selected_files(lock).items():
         if spec["role"] == "source":
             directory = name.removesuffix(".tar.gz")
             if directory == "development-build":
@@ -440,7 +452,6 @@ def platform_data(lock: Lock, platform: Path, api: Path) -> None:
     for name in STUB_LICENSES:
         copyfile(CACHE / name, licenses / name)
     copyfile(JDK / "legal/java.base/LICENSE", licenses / "libcore-lambda-LICENSE")
-    copyfile(LOCK_PATH, platform / "source-inputs.json")
 
 
 def build(lock: Lock) -> None:
@@ -477,7 +488,6 @@ def build(lock: Lock) -> None:
     for name in STUB_LICENSES:
         copyfile(CACHE / name, notices / name)
     copyfile(SOURCES / "development-sdk/sdk_files_NOTICE.txt", notices / "NOTICE")
-    copyfile(LOCK_PATH, notices / "source-inputs.json")
     run(
         JDK / "bin/jar",
         "--update",

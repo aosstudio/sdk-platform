@@ -11,26 +11,79 @@ defaults:
     shell: bash
 
 jobs:
-  linux-x86_64:
-    runs-on: ubuntu-26.04
-    container: docker.io/library/debian:trixie-slim@sha256:ab3b3c8c5159eebfca4376430132d53c4d425f869c765ecbe47177a030da575d
+  build:
+    name: Build ${{ matrix.arch }}-linux-${{ matrix.libc }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            libc: gnu
+            runner: ubuntu-26.04
+            image: docker.io/library/debian:trixie-slim@sha256:ab3b3c8c5159eebfca4376430132d53c4d425f869c765ecbe47177a030da575d
+          - arch: x86_64
+            libc: musl
+            runner: ubuntu-26.04
+            image: docker.io/library/alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+          - arch: aarch64
+            libc: gnu
+            runner: ubuntu-26.04-arm
+            image: docker.io/library/debian:trixie-20261123-slim@sha256:65d15c0ac2dd6639a130a05ffaf36b9d60697ef8d07125d79aecaaa9871bc97b
+          - arch: aarch64
+            libc: musl
+            runner: ubuntu-26.04-arm
+            image: docker.io/library/alpine:3.24.4@sha256:1829893486be257df5049ab3b7fc95afbd0fc09d89803cbc580bda1ba5386b29
+    runs-on: ${{ matrix.runner }}
+    # The ARM64 runner only bundles glibc Node.js. Run actions on the host for Alpine ARM64.
+    # https://github.com/actions/runner/issues/801
+    container: ${{ (matrix.arch != 'aarch64' || matrix.libc != 'musl') && matrix.image || '' }}
+    env:
+      HOST_ARCH: ${{ matrix.arch }}
+      HOST_LIBC: ${{ matrix.libc }}
+      ALPINE_ARM64: ${{ matrix.arch == 'aarch64' && matrix.libc == 'musl' }}
     steps:
-      - name: Install system tools
+      - name: Install Debian system tools
+        if: matrix.libc == 'gnu'
         run: |
           apt-get update
           apt-get install --yes --no-install-recommends ca-certificates curl git make patch python3 unzip util-linux
+
+      - name: Install Alpine checkout tools
+        if: matrix.arch == 'x86_64' && matrix.libc == 'musl'
+        shell: sh
+        run: apk add --no-cache bash ca-certificates git libstdc++
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           submodules: true
 
+      - name: Install Alpine build tools
+        if: matrix.arch == 'x86_64' && matrix.libc == 'musl'
+        run: apk add --no-cache curl make patch python3 tar unzip util-linux
+
+      - name: Start Alpine ARM64 build container
+        if: matrix.arch == 'aarch64' && matrix.libc == 'musl'
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          docker run --detach --name sdk-platform-build \
+            --volume "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" --workdir "$GITHUB_WORKSPACE" \
+            --env HOST_ARCH --env HOST_LIBC \
+            "$IMAGE" tail -f /dev/null
+          docker exec sdk-platform-build apk add --no-cache bash ca-certificates curl git libstdc++ make patch python3 tar unzip util-linux
+
       - name: Build SDK Platform
-        run: make build
+        run: |
+          if [[ $ALPINE_ARM64 == true ]]; then
+            docker exec sdk-platform-build make build
+          else
+            make build
+          fi
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: aosstudio-sdk-platform
+          name: aosstudio-sdk-platform-${{ matrix.arch }}-linux-${{ matrix.libc }}
           path: |
             out/dist/aosstudio-sdk-platform-*.zip
             out/dist/aosstudio-system-stubs-*.jar
@@ -39,10 +92,15 @@ jobs:
           if-no-files-found: error
 
       - name: Verify packages
-        run: make verify
+        run: |
+          if [[ $ALPINE_ARM64 == true ]]; then
+            docker exec sdk-platform-build make verify
+          else
+            make verify
+          fi
 
   publish:
-    needs: linux-x86_64
+    needs: build
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     permissions:
@@ -53,24 +111,27 @@ jobs:
       - name: Download build artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: aosstudio-sdk-platform
-          path: out/dist
+          pattern: aosstudio-sdk-platform-*
+          path: out/artifacts
 
       - name: Prepare Nightly assets
         id: nightly
         run: |
           shopt -s nullglob
-          platform=(out/dist/aosstudio-sdk-platform-*.zip)
-          system=(out/dist/aosstudio-system-stubs-*.jar)
+          archives=(out/artifacts/aosstudio-sdk-platform-*)
+          test "${#archives[@]}" -eq 4
+          baseline=out/artifacts/aosstudio-sdk-platform-x86_64-linux-gnu
+          platform=("$baseline"/aosstudio-sdk-platform-*.zip)
+          system=("$baseline"/aosstudio-system-stubs-*.jar)
           test "${#platform[@]}" -eq 1
           test "${#system[@]}" -eq 1
           test -s "${platform[0]}"
           test -s "${system[0]}"
-          platform_nightly="out/dist/aosstudio-sdk-platform-nightly-${platform[0]#out/dist/aosstudio-sdk-platform-}"
-          system_nightly="out/dist/aosstudio-system-stubs-nightly-${system[0]#out/dist/aosstudio-system-stubs-}"
-          mv -- "${platform[0]}" "$platform_nightly"
-          mv -- "${system[0]}" "$system_nightly"
-          printf '%s\n' 'assets<<EOF' "$platform_nightly" "$system_nightly" EOF >> "$GITHUB_OUTPUT"
+          for dir in "${archives[@]}"; do
+            cmp "${platform[0]}" "$dir/${platform[0]##*/}"
+            cmp "${system[0]}" "$dir/${system[0]##*/}"
+          done
+          printf '%s\n' 'assets<<EOF' "${platform[0]}" "${system[0]}" EOF >> "$GITHUB_OUTPUT"
 
       - name: Publish Nightly release
         uses: aosstudio/build-common/actions/publish-nightly@ab761ec845b8f3f53558e25462e55ee77c2f4505

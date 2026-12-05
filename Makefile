@@ -1,6 +1,9 @@
 PYTHON ?= python3
+HOST_ARCH ?= $(shell uname -m)
+HOST_LIBC ?= gnu
+HOST_TRIPLET := $(HOST_ARCH)-linux-$(HOST_LIBC)
 BUILD_COMMON_PYTHON := $(abspath build-common/python)
-export PYTHON
+export PYTHON HOST_TRIPLET
 export PYTHONPATH := $(BUILD_COMMON_PYTHON)$(if $(PYTHONPATH),:$(PYTHONPATH))
 export PYTHONDONTWRITEBYTECODE := 1
 

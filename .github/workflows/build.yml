@@ -60,7 +60,7 @@ jobs:
 
       - name: Install Alpine build tools
         if: matrix.arch == 'x86_64' && matrix.libc == 'musl'
-        run: apk add --no-cache curl make patch python3 tar unzip util-linux
+        run: apk add --no-cache coreutils curl make patch python3 tar unzip util-linux
 
       - name: Start Alpine ARM64 build container
         if: matrix.arch == 'aarch64' && matrix.libc == 'musl'
@@ -71,7 +71,7 @@ jobs:
             --volume "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" --workdir "$GITHUB_WORKSPACE" \
             --env HOST_ARCH --env HOST_LIBC \
             "$IMAGE" tail -f /dev/null
-          docker exec sdk-platform-build apk add --no-cache bash ca-certificates curl git libstdc++ make patch python3 tar unzip util-linux
+          docker exec sdk-platform-build apk add --no-cache bash ca-certificates coreutils curl git libstdc++ make patch python3 tar unzip util-linux
 
       - name: Build SDK Platform
         run: |

@@ -10,7 +10,7 @@ make build
 make verify
 ```
 
-For musl, use the matching digest-pinned Alpine 3.24 image. Install `bash ca-certificates curl git make patch python3 tar unzip util-linux` with `apk add --no-cache`. Initialize the submodule and pass `HOST_LIBC=musl` to the Make targets.
+For musl, use the matching digest-pinned Alpine 3.24 image. Install `bash ca-certificates coreutils curl git libstdc++ make patch python3 tar unzip util-linux` with `apk add --no-cache`. Initialize the submodule and pass `HOST_LIBC=musl` to the Make targets.
 
 `make fetch` prepares the digest-checked archive cache. Source archives, extracted tools, intermediate files and packages use the disk-backed `out/` directory. The build uses the locked AOSStudio JDK and AOSP Host Tools releases. The platform follows Android 17.0.0 r1 and the `cp2a` release configuration. The manifest commit's timestamp fixes the JAR entry times, and Soong's ZIP tools normalize ZIP timestamps. [Input lock](../locks/inputs.json)
 

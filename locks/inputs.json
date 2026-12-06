@@ -214,7 +214,7 @@
     },
     "aosstudio-aosp-host-tools-java-17.0.0_r1.tar.gz": {
       "license": "Upstream open-source licenses and notices in the AOSStudio release",
-      "sha256": "57c1f41b1dc5942bc6d601160d63c8b2bd117052a3e4985f03f2f397bd9f5ad4",
+      "sha256": "175957c2c9f6a25f04cebb09cf7d6cc7df52a2a0044bc52b8e73edd99850daaa",
       "url": "https://github.com/aosstudio/aosp-host-tools/releases/download/latest/aosstudio-aosp-host-tools-java-17.0.0_r1.tar.gz",
       "role": "tool"
     },

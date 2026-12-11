@@ -1,6 +1,6 @@
 # Build SDK Platform
 
-Build natively on Linux x86-64 or ARM64. For glibc, use the matching digest-pinned Debian 13 image from AOSStudio JDK. Install the host tools as root in a clean container.
+Build once on Linux x86-64 using the digest-pinned Debian 13 glibc image from AOSStudio JDK. Every supported desktop SDK uses the resulting Platform ZIP, and WebView uses the shared System API stubs. Install the host tools as root in a clean container.
 
 ```sh
 apt-get update
@@ -9,8 +9,6 @@ git submodule update --init
 make build
 make verify
 ```
-
-For musl, use the matching digest-pinned Alpine 3.24 image. Install `bash ca-certificates coreutils curl git libstdc++ make patch python3 tar unzip util-linux` with `apk add --no-cache`. Initialize the submodule and pass `HOST_LIBC=musl` to the Make targets.
 
 `make fetch` prepares the digest-checked archive cache. Source archives, extracted tools, intermediate files and packages use the disk-backed `out/` directory. The build uses the locked AOSStudio JDK and AOSP Host Tools releases. The platform follows Android 17.0.0 r1 and the `cp2a` release configuration. The manifest commit's timestamp fixes the JAR entry times, and Soong's ZIP tools normalize ZIP timestamps. [Input lock](../locks/inputs.json)
 

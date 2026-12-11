@@ -1,13 +1,10 @@
 PYTHON ?= python3
-HOST_ARCH ?= $(shell uname -m)
-HOST_LIBC ?= gnu
-HOST_TRIPLET := $(HOST_ARCH)-linux-$(HOST_LIBC)
 BUILD_COMMON_PYTHON := $(abspath build-common/python)
-export PYTHON HOST_TRIPLET
+export PYTHON
 export PYTHONPATH := $(BUILD_COMMON_PYTHON)$(if $(PYTHONPATH),:$(PYTHONPATH))
 export PYTHONDONTWRITEBYTECODE := 1
 
-.PHONY: check fetch build verify
+.PHONY: check check-build-host fetch build verify
 
 check: export MYPYPATH := $(BUILD_COMMON_PYTHON)$(if $(MYPYPATH),:$(MYPYPATH))
 check:
@@ -20,9 +17,13 @@ fetch:
 	mkdir -p out
 	flock out/build.lock $(PYTHON) scripts/inputs.py
 
-build:
+check-build-host:
+	@test "$$(uname -sm)" = 'Linux x86_64' && getconf GNU_LIBC_VERSION >/dev/null || \
+		{ printf '%s\n' 'Use Debian x86-64 with glibc for the SDK Platform build.' >&2; exit 1; }
+
+build: check-build-host
 	mkdir -p out
 	flock out/build.lock $(PYTHON) scripts/build.py
 
-verify:
+verify: check-build-host
 	flock out/build.lock $(PYTHON) scripts/verify.py

@@ -8,7 +8,7 @@ from xml.etree import ElementTree
 from zipfile import ZipFile
 
 from build import SDK_ANNOTATIONS, extract
-from inputs import CACHE, OUT, ROOT, fetch, read_lock, selected_files
+from inputs import CACHE, OUT, ROOT, fetch, read_lock
 
 TESTS = ROOT / "tests"
 
@@ -140,7 +140,7 @@ def main() -> None:
         jdk = work / "jdk"
         asm = "asm-9.9.jar"
         fetch(asm, lock["files"][asm])
-        for name, spec in selected_files(lock).items():
+        for name, spec in lock["files"].items():
             if name.startswith("aosstudio-jdk-"):
                 fetch(name, spec)
                 extract(CACHE / name, jdk)

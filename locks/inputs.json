@@ -198,19 +198,13 @@
       "license": "Upstream open-source licenses and notices in the AOSStudio release",
       "sha256": "439743568c9a0a5d2853c038f7a58fc57e5cb955734e8fc9da5be81b0ea7ebdf",
       "url": "https://github.com/aosstudio/aosp-host-tools/releases/download/latest/aosstudio-aosp-host-tools-bootstrap-17.0.0_r1-x86_64-linux-gnu.tar.gz",
-      "role": "tool",
-      "hosts": [
-        "x86_64-linux-gnu"
-      ]
+      "role": "tool"
     },
     "aosstudio-aosp-host-tools-generators-17.0.0_r1-x86_64-linux-gnu.tar.gz": {
       "license": "Upstream open-source licenses and notices in the AOSStudio release",
       "sha256": "167c5212d1063ae7b89c4c93b57d83febe8b9d8ea9f84baa42c8d38e70bad8a8",
       "url": "https://github.com/aosstudio/aosp-host-tools/releases/download/latest/aosstudio-aosp-host-tools-generators-17.0.0_r1-x86_64-linux-gnu.tar.gz",
-      "role": "tool",
-      "hosts": [
-        "x86_64-linux-gnu"
-      ]
+      "role": "tool"
     },
     "aosstudio-aosp-host-tools-java-17.0.0_r1.tar.gz": {
       "license": "Upstream open-source licenses and notices in the AOSStudio release",
@@ -222,10 +216,7 @@
       "license": "GPL-2.0-only WITH Classpath-exception-2.0",
       "sha256": "8f00f0ccd3a0d5fa5374a9de12baf199b119b0228ae1370c38ffb36f0a789333",
       "url": "https://github.com/aosstudio/jdk/releases/download/latest/aosstudio-jdk-21.0.13.1-2-x86_64-linux-gnu.tar.gz",
-      "role": "tool",
-      "hosts": [
-        "x86_64-linux-gnu"
-      ]
+      "role": "tool"
     },
     "asm-9.9.jar": {
       "url": "https://repo.maven.apache.org/maven2/org/ow2/asm/asm/9.9/asm-9.9.jar",
@@ -249,118 +240,7 @@
       "url": "https://github.com/aosstudio/build-tools/releases/download/latest/aosstudio-build-tools-36.0.0-x86_64-linux-gnu.zip",
       "sha256": "4d3083812cb4ef3ad87fc28e2c4d3fd2ee0dff3dcaf59faf3e2cc67050a7633a",
       "license": "Apache-2.0 and bundled upstream notices",
-      "role": "verification",
-      "hosts": [
-        "x86_64-linux-gnu"
-      ]
-    },
-    "aosstudio-aosp-host-tools-bootstrap-17.0.0_r1-x86_64-linux-musl.tar.gz": {
-      "license": "Upstream open-source licenses and notices in the AOSStudio release",
-      "sha256": "f4ba10fc81e3dfb118c7ff7a953d38e2378f3d474c2344a93a812dcd55deff0a",
-      "url": "https://github.com/aosstudio/aosp-host-tools/releases/download/latest/aosstudio-aosp-host-tools-bootstrap-17.0.0_r1-x86_64-linux-musl.tar.gz",
-      "hosts": [
-        "x86_64-linux-musl"
-      ],
-      "role": "tool"
-    },
-    "aosstudio-aosp-host-tools-generators-17.0.0_r1-x86_64-linux-musl.tar.gz": {
-      "license": "Upstream open-source licenses and notices in the AOSStudio release",
-      "sha256": "15d909d423e23d1d4e0cf1f5209fea45e2e4b2d95cde56967bce76ba7958dafc",
-      "url": "https://github.com/aosstudio/aosp-host-tools/releases/download/latest/aosstudio-aosp-host-tools-generators-17.0.0_r1-x86_64-linux-musl.tar.gz",
-      "hosts": [
-        "x86_64-linux-musl"
-      ],
-      "role": "tool"
-    },
-    "aosstudio-jdk-21.0.13.1-2-x86_64-linux-musl.tar.gz": {
-      "url": "https://github.com/aosstudio/jdk/releases/download/latest/aosstudio-jdk-21.0.13.1-2-x86_64-linux-musl.tar.gz",
-      "sha256": "648aed362b90889a60f52c9d33fbd2605d8d3eeaf931445bc3a53698aaa76f1c",
-      "license": "GPL-2.0-only WITH Classpath-exception-2.0",
-      "hosts": [
-        "x86_64-linux-musl"
-      ],
-      "role": "tool"
-    },
-    "aosstudio-aosp-host-tools-bootstrap-17.0.0_r1-aarch64-linux-gnu.tar.gz": {
-      "license": "Upstream open-source licenses and notices in the AOSStudio release",
-      "sha256": "4773a5611a1b68f4d4e3ec8e1193c71a5d91741ff3556642fa46cbb7f86bf98b",
-      "url": "https://github.com/aosstudio/aosp-host-tools/releases/download/latest/aosstudio-aosp-host-tools-bootstrap-17.0.0_r1-aarch64-linux-gnu.tar.gz",
-      "hosts": [
-        "aarch64-linux-gnu"
-      ],
-      "role": "tool"
-    },
-    "aosstudio-aosp-host-tools-generators-17.0.0_r1-aarch64-linux-gnu.tar.gz": {
-      "license": "Upstream open-source licenses and notices in the AOSStudio release",
-      "sha256": "e0aec5f9d17a9acafbc0569af5ea5fb8ba4fd0313989d9b68615d6b9ee525b0d",
-      "url": "https://github.com/aosstudio/aosp-host-tools/releases/download/latest/aosstudio-aosp-host-tools-generators-17.0.0_r1-aarch64-linux-gnu.tar.gz",
-      "hosts": [
-        "aarch64-linux-gnu"
-      ],
-      "role": "tool"
-    },
-    "aosstudio-jdk-21.0.13.1-2-aarch64-linux-gnu.tar.gz": {
-      "url": "https://github.com/aosstudio/jdk/releases/download/latest/aosstudio-jdk-21.0.13.1-2-aarch64-linux-gnu.tar.gz",
-      "sha256": "3c3ad40acfc012b0d4ca32ab8701611b3413d741f557359e0f35db6f7de31674",
-      "license": "GPL-2.0-only WITH Classpath-exception-2.0",
-      "hosts": [
-        "aarch64-linux-gnu"
-      ],
-      "role": "tool"
-    },
-    "aosstudio-aosp-host-tools-bootstrap-17.0.0_r1-aarch64-linux-musl.tar.gz": {
-      "license": "Upstream open-source licenses and notices in the AOSStudio release",
-      "sha256": "1e2260d446c0158184832a6ae3b59788ae14d451a7eef0ecaf52c28f67606303",
-      "url": "https://github.com/aosstudio/aosp-host-tools/releases/download/latest/aosstudio-aosp-host-tools-bootstrap-17.0.0_r1-aarch64-linux-musl.tar.gz",
-      "hosts": [
-        "aarch64-linux-musl"
-      ],
-      "role": "tool"
-    },
-    "aosstudio-aosp-host-tools-generators-17.0.0_r1-aarch64-linux-musl.tar.gz": {
-      "license": "Upstream open-source licenses and notices in the AOSStudio release",
-      "sha256": "b88df07e575fe4b984a4cde2b0f02e0a9d4a54a9bab70ed70445035b7998dfa5",
-      "url": "https://github.com/aosstudio/aosp-host-tools/releases/download/latest/aosstudio-aosp-host-tools-generators-17.0.0_r1-aarch64-linux-musl.tar.gz",
-      "hosts": [
-        "aarch64-linux-musl"
-      ],
-      "role": "tool"
-    },
-    "aosstudio-jdk-21.0.13.1-2-aarch64-linux-musl.tar.gz": {
-      "url": "https://github.com/aosstudio/jdk/releases/download/latest/aosstudio-jdk-21.0.13.1-2-aarch64-linux-musl.tar.gz",
-      "sha256": "5100c0b332d43f4543383872d1bcd73fc8b0df9acfac2e50842bde85b5f90e77",
-      "license": "GPL-2.0-only WITH Classpath-exception-2.0",
-      "hosts": [
-        "aarch64-linux-musl"
-      ],
-      "role": "tool"
-    },
-    "aosstudio-build-tools-36.0.0-x86_64-linux-musl.zip": {
-      "url": "https://github.com/aosstudio/build-tools/releases/download/latest/aosstudio-build-tools-36.0.0-x86_64-linux-musl.zip",
-      "sha256": "ac0d61c88ab8a582f84c809366b8c1d76c4fee5bdd7967c19fdaf45ff5f111c6",
-      "license": "Apache-2.0 and bundled upstream notices",
-      "role": "verification",
-      "hosts": [
-        "x86_64-linux-musl"
-      ]
-    },
-    "aosstudio-build-tools-36.0.0-aarch64-linux-gnu.zip": {
-      "url": "https://github.com/aosstudio/build-tools/releases/download/latest/aosstudio-build-tools-36.0.0-aarch64-linux-gnu.zip",
-      "sha256": "2753453f4d76c758978bf6ed45f7f308fa21ab8674c124bd06787b1a0bcfed4c",
-      "license": "Apache-2.0 and bundled upstream notices",
-      "role": "verification",
-      "hosts": [
-        "aarch64-linux-gnu"
-      ]
-    },
-    "aosstudio-build-tools-36.0.0-aarch64-linux-musl.zip": {
-      "url": "https://github.com/aosstudio/build-tools/releases/download/latest/aosstudio-build-tools-36.0.0-aarch64-linux-musl.zip",
-      "sha256": "d72b23656df1f65ad3dc6c4ebc8ca47ae6d20426aed2e9005697ac55195a04dd",
-      "license": "Apache-2.0 and bundled upstream notices",
-      "role": "verification",
-      "hosts": [
-        "aarch64-linux-musl"
-      ]
+      "role": "verification"
     }
   }
 }

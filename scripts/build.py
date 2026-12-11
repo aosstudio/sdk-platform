@@ -20,7 +20,6 @@ from inputs import (
     Lock,
     fetch_all,
     read_lock,
-    selected_files,
 )
 
 WORK = OUT / "build"
@@ -77,7 +76,7 @@ def extract(source: Path, destination: Path) -> None:
 
 
 def stage(lock: Lock) -> None:
-    for name, spec in selected_files(lock).items():
+    for name, spec in lock["files"].items():
         if spec["role"] == "source":
             directory = name.removesuffix(".tar.gz")
             if directory == "development-build":

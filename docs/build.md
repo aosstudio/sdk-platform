@@ -14,6 +14,8 @@ make verify
 
 Metalava's API signature files omit some overrides whose method signatures match an inherited public method. The build reads declared methods from the locked AOSP Java stub sources and restores matching overrides to both API surfaces. The API signatures still select the classes and members exposed by the build. [AOSP stub source archive](https://android.googlesource.com/platform/prebuilts/fullsdk/platforms/+/39cfe045632329306ca749cdc0ad1d4670d3303c/android-37.0/android-stubs-src.jar)
 
+Metalava preserves nullability annotations in the generated stubs. Kotlin uses them when checking calls and generating argument checks for callbacks. The `java.*` and `org.json` APIs use `RecentlyNonNull` and `RecentlyNullable` to keep the platform SDK's warning behavior. Verification checks representative return types and parameters in both compiled JARs.
+
 | Output | Use |
 | --- | --- |
 | `out/dist/aosstudio-sdk-platform-37.0.zip` | SDK Manager package for `platforms;android-37.0`. It contains the public stub JAR and source stubs, framework resources, AIDL declarations, API metadata, and optional libraries. |

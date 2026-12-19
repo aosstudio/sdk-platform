@@ -138,8 +138,9 @@ def main() -> None:
         for key in ("JDK_JAVA_OPTIONS", "_JAVA_OPTIONS", "CLASSPATH"):
             os.environ.pop(key, None)
         jdk = work / "jdk"
-        asm = "asm-9.9.jar"
-        fetch(asm, lock["files"][asm])
+        asm = ("asm-9.9.jar", "asm-tree-9.9.jar")
+        for name in asm:
+            fetch(name, lock["files"][name])
         for name, spec in lock["files"].items():
             if name.startswith("aosstudio-jdk-"):
                 fetch(name, spec)
@@ -156,7 +157,7 @@ def main() -> None:
         run(
             jdk / "bin/java",
             "--class-path",
-            CACHE / asm,
+            os.pathsep.join(str(CACHE / name) for name in asm),
             TESTS / "DeclaredMethods.java",
             platform / "android.jar",
             system,

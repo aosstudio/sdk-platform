@@ -161,6 +161,10 @@ def compile_signature(
         os.pathsep.join(map(str, classpath)),
         "--hide",
         "UnresolvedImport",
+        "--include-annotations",
+        # Libcore nullability should produce Kotlin warnings, as in the platform SDK.
+        "--force-convert-to-warning-nullability-annotations",
+        "java.*:org.json",
         "--exclude-annotation",
         "androidx.annotation.RestrictedForEnvironment",
         "--stubs",

@@ -197,25 +197,25 @@
     "aosstudio-aosp-host-tools-bootstrap-17.0.0_r1-x86_64-linux-gnu.tar.gz": {
       "license": "Upstream open-source licenses and notices in the AOSStudio release",
       "sha256": "439743568c9a0a5d2853c038f7a58fc57e5cb955734e8fc9da5be81b0ea7ebdf",
-      "url": "https://github.com/aosstudio/aosp-host-tools/releases/download/latest/aosstudio-aosp-host-tools-bootstrap-17.0.0_r1-x86_64-linux-gnu.tar.gz",
+      "url": "https://github.com/aosstudio/aosp-host-tools/releases/download/v17.0.0_r1-1/aosstudio-aosp-host-tools-bootstrap-17.0.0_r1-x86_64-linux-gnu.tar.gz",
       "role": "tool"
     },
     "aosstudio-aosp-host-tools-generators-17.0.0_r1-x86_64-linux-gnu.tar.gz": {
       "license": "Upstream open-source licenses and notices in the AOSStudio release",
       "sha256": "167c5212d1063ae7b89c4c93b57d83febe8b9d8ea9f84baa42c8d38e70bad8a8",
-      "url": "https://github.com/aosstudio/aosp-host-tools/releases/download/latest/aosstudio-aosp-host-tools-generators-17.0.0_r1-x86_64-linux-gnu.tar.gz",
+      "url": "https://github.com/aosstudio/aosp-host-tools/releases/download/v17.0.0_r1-1/aosstudio-aosp-host-tools-generators-17.0.0_r1-x86_64-linux-gnu.tar.gz",
       "role": "tool"
     },
     "aosstudio-aosp-host-tools-java-17.0.0_r1.tar.gz": {
       "license": "Upstream open-source licenses and notices in the AOSStudio release",
       "sha256": "175957c2c9f6a25f04cebb09cf7d6cc7df52a2a0044bc52b8e73edd99850daaa",
-      "url": "https://github.com/aosstudio/aosp-host-tools/releases/download/latest/aosstudio-aosp-host-tools-java-17.0.0_r1.tar.gz",
+      "url": "https://github.com/aosstudio/aosp-host-tools/releases/download/v17.0.0_r1-1/aosstudio-aosp-host-tools-java-17.0.0_r1.tar.gz",
       "role": "tool"
     },
     "aosstudio-jdk-21.0.13.1-2-x86_64-linux-gnu.tar.gz": {
       "license": "GPL-2.0-only WITH Classpath-exception-2.0",
       "sha256": "8f00f0ccd3a0d5fa5374a9de12baf199b119b0228ae1370c38ffb36f0a789333",
-      "url": "https://github.com/aosstudio/jdk/releases/download/latest/aosstudio-jdk-21.0.13.1-2-x86_64-linux-gnu.tar.gz",
+      "url": "https://github.com/aosstudio/jdk/releases/download/v21.0.13.1%2B2-1/aosstudio-jdk-21.0.13.1-2-x86_64-linux-gnu.tar.gz",
       "role": "tool"
     },
     "asm-9.9.jar": {
@@ -237,7 +237,7 @@
       "role": "java-dependency"
     },
     "aosstudio-build-tools-36.0.0-x86_64-linux-gnu.zip": {
-      "url": "https://github.com/aosstudio/build-tools/releases/download/latest/aosstudio-build-tools-36.0.0-x86_64-linux-gnu.zip",
+      "url": "https://github.com/aosstudio/build-tools/releases/download/v36.0.0-1/aosstudio-build-tools-36.0.0-x86_64-linux-gnu.zip",
       "sha256": "4d3083812cb4ef3ad87fc28e2c4d3fd2ee0dff3dcaf59faf3e2cc67050a7633a",
       "license": "Apache-2.0 and bundled upstream notices",
       "role": "verification"

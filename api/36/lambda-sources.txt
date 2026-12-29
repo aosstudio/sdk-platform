@@ -1,0 +1,3 @@
+java/java/lang/invoke/LambdaMetafactory.java
+java/java/lang/invoke/SerializedLambda.java
+java/java/lang/invoke/StringConcatFactory.java

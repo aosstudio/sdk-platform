@@ -2,9 +2,22 @@ name: Build
 
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: SDK Platform version
+        type: choice
+        required: true
+        default: '37.0'
+        options:
+          - '36'
+          - '37.0'
+          - '37.2'
 
 permissions:
   contents: read
+
+env:
+  PLATFORM_VERSION: ${{ inputs.version }}
 
 defaults:
   run:
@@ -12,7 +25,7 @@ defaults:
 
 jobs:
   build:
-    name: Build x86_64-linux-gnu
+    name: Build SDK Platform ${{ inputs.version }}
     permissions:
       contents: read
       packages: write
@@ -37,10 +50,10 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: aosstudio-sdk-platform
+          name: aosstudio-sdk-platform-${{ inputs.version }}
           path: |
-            out/dist/aosstudio-sdk-platform-*.zip
-            out/dist/aosstudio-system-stubs-*.jar
+            out/dist/aosstudio-sdk-platform-${{ inputs.version }}.zip
+            out/dist/aosstudio-system-stubs-${{ inputs.version }}.jar
           compression-level: 0
           overwrite: true
           if-no-files-found: error
@@ -56,24 +69,22 @@ jobs:
       contents: write
     concurrency:
       group: nightly-release
+      queue: max
     steps:
       - name: Download build artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: aosstudio-sdk-platform
+          name: aosstudio-sdk-platform-${{ inputs.version }}
           path: out/dist
 
       - name: Prepare Nightly assets
         id: nightly
         run: |
-          shopt -s nullglob
-          platform=(out/dist/aosstudio-sdk-platform-*.zip)
-          system=(out/dist/aosstudio-system-stubs-*.jar)
-          test "${#platform[@]}" -eq 1
-          test "${#system[@]}" -eq 1
-          test -s "${platform[0]}"
-          test -s "${system[0]}"
-          printf '%s\n' 'assets<<EOF' "${platform[0]}" "${system[0]}" EOF >> "$GITHUB_OUTPUT"
+          platform="out/dist/aosstudio-sdk-platform-$PLATFORM_VERSION.zip"
+          system="out/dist/aosstudio-system-stubs-$PLATFORM_VERSION.jar"
+          test -s "$platform"
+          test -s "$system"
+          printf '%s\n' 'assets<<EOF' "$platform" "$system" EOF >> "$GITHUB_OUTPUT"
 
       - name: Publish Nightly release
         uses: aosstudio/build-common/actions/publish-nightly@4cfb827d910ae04fe88219c04544671c4f4bf7cb

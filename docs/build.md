@@ -1,6 +1,6 @@
 # Build SDK Platform
 
-Build once on Linux x86-64 using the digest-pinned Debian 13 glibc image from AOSStudio JDK. Every supported desktop SDK uses the resulting Platform ZIP, and WebView uses the shared System API stubs. Install the host tools as root in a clean container.
+Build each version once on Linux x86-64 using the digest-pinned Debian 13 glibc image from AOSStudio JDK. Every supported desktop SDK uses the resulting Platform ZIP, and WebView uses the shared System API stubs. Install the host tools as root in a clean container.
 
 ```sh
 apt-get update
@@ -10,19 +10,37 @@ make build
 make verify
 ```
 
-`make fetch` prepares the digest-checked archive cache. Source archives, extracted tools, intermediate files and packages use the disk-backed `out/` directory. The build uses the locked AOSStudio JDK and AOSP Host Tools releases. The platform follows Android 17.0.0 r1 and the `cp2a` release configuration. The manifest commit's timestamp fixes the JAR entry times, and Soong's ZIP tools normalize ZIP timestamps. [Input lock](../locks/inputs.json)
+The default is API 37.0. Set `PLATFORM_VERSION` to the same value for each command to select another version. For example, fetch the inputs for API 36 first, then build and verify offline.
 
-Metalava's API signature files omit some overrides whose method signatures match an inherited public method. The build reads declared methods from the locked AOSP Java stub sources and restores matching overrides to both API surfaces. The API signatures still select the classes and members exposed by the build. [AOSP stub source archive](https://android.googlesource.com/platform/prebuilts/fullsdk/platforms/+/39cfe045632329306ca749cdc0ad1d4670d3303c/android-37.0/android-stubs-src.jar)
+```sh
+make fetch PLATFORM_VERSION=36
+make build PLATFORM_VERSION=36
+make verify PLATFORM_VERSION=36
+```
+
+| Platform version | Android source tag | Release configuration | Extension level | AOSStudio package revision | Platform lock |
+| --- | --- | --- | --- | --- | --- |
+| `36` | `android-16.0.0_r1` | `bp2a` | 17 | 1 | [36](../locks/36.json) |
+| `37.0` | `android-17.0.0_r1` | `cp2a` | 22 | 1 | [37.0](../locks/37.0.json) |
+| `37.2` | `android-17.0.0_r2` | `cp4a` | 24 | 1 | [37.2](../locks/37.2.json) |
+
+Each build reads [common.json](../locks/common.json) and the selected platform lock. The common lock pins the JDK, AOSP Host Tools, Build Tools and sources shared by all versions. Each platform lock pins its own source revision, API data and remaining dependencies.
+
+`make fetch` verifies each download and caches shared files in `out/inputs/` and platform files in `out/inputs/<version>/`. Keep the cache, build directory and packages on a disk-backed volume. A new build replaces `out/build/` and retains other versions in `out/dist/`. The manifest commit's timestamp fixes JAR entry times. Soong's ZIP tools normalize ZIP timestamps.
+
+Metalava's API signature files omit some overrides. The build checks the locked AOSP public Java declarations against the public class hierarchy and both sets of method signatures. It restores matching declarations on their public subclasses in both JARs. For example, clients can call `WifiNetworkSpecifier.redact()` with the public SDK, while `NetworkSpecifier.redact()` requires the System stubs. See [source selection](provenance.md).
 
 Metalava preserves nullability annotations in the generated stubs. Kotlin uses them when checking calls and generating argument checks for callbacks. The `java.*` and `org.json` APIs use `RecentlyNonNull` and `RecentlyNullable` to keep the platform SDK's warning behavior. Verification checks representative return types and parameters in both compiled JARs.
 
 | Output | Use |
 | --- | --- |
-| `out/dist/aosstudio-sdk-platform-37.0.zip` | SDK Manager package for `platforms;android-37.0`. It contains the public stub JAR and source stubs, framework resources, AIDL declarations, API metadata, and optional libraries. |
-| `out/dist/aosstudio-system-stubs-37.0.jar` | Add this compile-only JAR to projects that require System APIs. It includes the public and System API surfaces and is used by the WebView build. |
+| `out/dist/aosstudio-sdk-platform-<version>.zip` | SDK Manager package for `platforms;android-<version>`. It contains the public stub JAR and source stubs, framework resources, AIDL declarations, API metadata, and optional libraries. |
+| `out/dist/aosstudio-system-stubs-<version>.jar` | Add this compile-only JAR to projects that require System APIs. It includes the public and System API surfaces and is used by the WebView build. |
 
-Both packages are architecture-independent. Nightly publishes them under the filenames above. Verification compiles Java against the two classpaths and uses AIDL and AAPT2 from the locked Build Tools release to test a Binder interface and link resources against the framework resource table.
+Both packages are architecture-independent. Select a version in **Build** on `main` to replace just that version's pair of Nightly assets. Verification checks the highest `Build.VERSION_CODES_FULL` constant in each JAR, compiles Java against the two classpaths and uses AIDL and AAPT2 from the locked Build Tools release to test a Binder interface and link resources against the framework resource table.
 
-Run **Release** on `main` to publish the Nightly platform ZIP and System stubs JAR together under `v<version>-<build_revision>` without rebuilding. Start `build_revision` at `1` and increase it for changed contents. The SDK package revision (`Pkg.Revision`) comes from the input lock and is independent of the release tag.
+Select the same version in **Release** on `main` to publish the Nightly platform ZIP and System stubs JAR together under `v<version>-<build_revision>` without rebuilding. Start `build_revision` at `1` and increase it for changed contents. The SDK package revision (`Pkg.Revision`) comes from the platform lock and orders updates to a package within the AOSStudio SDK. It is independent of the source tag, extension level and release tag.
+
+For example, `android-17.0.0_r2` supplies Android 17 QPR2 with [API 37.2](https://android.googlesource.com/platform/build/release/+/1dd4bb079b8d31788dded6bb16758b868944e225/flag_values/cp4a/RELEASE_PLATFORM_SDK_VERSION_FULL.textproto) and [extension 24](https://android.googlesource.com/platform/build/release/+/1dd4bb079b8d31788dded6bb16758b868944e225/flag_values/cp4a/RELEASE_PLATFORM_SDK_EXTENSION_VERSION.textproto). The first AOSStudio package uses revision 1, matching the [AOSP default](https://android.googlesource.com/platform/build/release/+/1dd4bb079b8d31788dded6bb16758b868944e225/flag_declarations/RELEASE_PLATFORM_SDK_PACKAGE_REVISION.textproto). Google's SDK Platform 37.2 revision 2 belongs to a separate distribution. Keep comparison installations in a separate SDK root.
 
 The Wear vendor stub and its optional-library index entry are omitted. The five remaining entries follow the fixed AOSP package definition. [AOSP packaging definition](https://android.googlesource.com/platform/development/+/4dafd114fab3c3d9543a5aff0ad097f479915176/build/Android.bp)

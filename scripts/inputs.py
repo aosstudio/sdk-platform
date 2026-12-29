@@ -4,6 +4,7 @@ from base64 import b64decode
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import tarfile
 from typing import Literal, NotRequired, TypedDict, cast
@@ -11,7 +12,7 @@ from typing import Literal, NotRequired, TypedDict, cast
 from build_common.fetch import fetch_verified, sha256_file
 
 ROOT = Path(__file__).resolve().parents[1]
-LOCK_PATH = ROOT / "locks" / "inputs.json"
+LOCKS = ROOT / "locks"
 OUT = ROOT / "out"
 CACHE = OUT / "inputs"
 HOST_TRIPLET = "x86_64-linux-gnu"
@@ -25,18 +26,41 @@ class Input(TypedDict):
     format: NotRequired[Literal["gitiles-tree", "gitiles-text"]]
 
 
-class Lock(TypedDict):
+class Inputs(TypedDict):
+    snapshots: dict[str, str]
+    files: dict[str, Input]
+
+
+class Lock(Inputs):
     version: str
     revision: int
     source_epoch: int
     android_version: str
     extension_level: str
-    snapshots: dict[str, str]
-    files: dict[str, Input]
+
+
+COMMON = cast(Inputs, json.loads((LOCKS / "common.json").read_bytes()))
+VERSION = os.environ.get("PLATFORM_VERSION", "37.0")
+if VERSION not in ("36", "37.0", "37.2"):
+    raise ValueError(f"Unsupported SDK Platform version: {VERSION}")
 
 
 def read_lock() -> Lock:
-    return cast(Lock, json.loads(LOCK_PATH.read_bytes()))
+    lock = cast(Lock, json.loads((LOCKS / f"{VERSION}.json").read_bytes()))
+    if lock["version"] != VERSION:
+        raise ValueError(f"Incorrect lock for SDK Platform {VERSION}")
+    if (
+        COMMON["files"].keys() & lock["files"].keys()
+        or COMMON["snapshots"].keys() & lock["snapshots"].keys()
+    ):
+        raise ValueError(f"Duplicate shared input in SDK Platform {VERSION} lock")
+    lock["files"].update(COMMON["files"])
+    lock["snapshots"].update(COMMON["snapshots"])
+    return lock
+
+
+def cached(name: str) -> Path:
+    return CACHE / name if name in COMMON["files"] else CACHE / VERSION / name
 
 
 def gitiles_tree_digest(path: Path) -> str:
@@ -65,7 +89,7 @@ def fetch(name: str, spec: Input) -> None:
         raise ValueError(f"Invalid input name: {name}")
     format = spec.get("format")
     fetch_verified(
-        CACHE / name,
+        cached(name),
         spec["url"],
         spec["sha256"],
         checksum=gitiles_tree_digest if format == "gitiles-tree" else sha256_file,

@@ -11,7 +11,7 @@ check:
 	$(PYTHON) -m ruff format --check scripts
 	$(PYTHON) -m ruff check scripts
 	$(PYTHON) -m mypy --strict scripts/*.py
-	$(PYTHON) -m json.tool locks/inputs.json >/dev/null
+	for lock in locks/*.json; do $(PYTHON) -m json.tool "$$lock" >/dev/null || exit 1; done
 
 fetch:
 	mkdir -p out

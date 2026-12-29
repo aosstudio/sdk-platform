@@ -37,6 +37,11 @@ class DeclaredOverrides {
 
     public static void main(String[] args) throws IOException {
         Map<String, ApiClass> api = readApi(Path.of(args[0]));
+        // A public subclass may declare an override of a System-only method.
+        // Keep only public owners and inheritance edges. The combined method
+        // table also excludes members already declared as System-only on the owner.
+        Map<String, ApiClass> combined = readApi(Path.of(args[4]));
+        api.forEach((name, type) -> type.methods().putAll(combined.get(name).methods()));
         var restored = new TreeMap<String, String>();
         var compiler = ToolProvider.getSystemJavaCompiler();
         // The snapshot has documentation annotations and release-specific APIs outside our scope.

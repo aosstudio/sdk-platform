@@ -8,7 +8,7 @@ from xml.etree import ElementTree
 from zipfile import ZipFile
 
 from build import SDK_ANNOTATIONS, extract
-from inputs import CACHE, OUT, ROOT, fetch, read_lock
+from inputs import OUT, ROOT, Lock, cached, fetch, read_lock
 
 TESTS = ROOT / "tests"
 
@@ -24,10 +24,18 @@ def run(*command: Path | str, expected: int = 0) -> str:
     return result.stdout
 
 
-def verify_layout(platform: Path, system: Path, version: str, revision: int) -> None:
+def verify_layout(platform: Path, system: Path, lock: Lock) -> None:
+    version = lock["version"]
+    # Counts from the public and combined signatures, including SDK annotations
+    # in android.jar and the libcore lambda classes in the system module.
+    public_count, core_count, system_count = {
+        "36": (6227, 1725, 7912),
+        "37.0": (6440, 1764, 8490),
+        "37.2": (6536, 1764, 8743),
+    }[version]
     for name, count in (
-        ("android.jar", 6440),
-        ("core-for-system-modules.jar", 1764),
+        ("android.jar", public_count),
+        ("core-for-system-modules.jar", core_count),
         ("optional/android.car.jar", 0),
         ("optional/org.apache.http.legacy.jar", 0),
         ("optional/android.test.base.jar", 0),
@@ -45,18 +53,24 @@ def verify_layout(platform: Path, system: Path, version: str, revision: int) -> 
                 assert "resources.arsc" in archive.namelist()
                 assert set(SDK_ANNOTATIONS) <= set(classes)
             if name == "core-for-system-modules.jar":
-                assert "java/lang/Enum$EnumDesc.class" in classes
+                if version != "36":
+                    assert "java/lang/Enum$EnumDesc.class" in classes
                 assert "java/lang/invoke/StringConcatFactory.class" in classes
     with ZipFile(system) as archive:
         assert archive.testzip() is None
         assert (
             len([name for name in archive.namelist() if name.endswith(".class")])
-            == 8490
+            == system_count
         )
 
     properties = (platform / "source.properties").read_text().splitlines()
     assert f"AndroidVersion.ApiLevel={version}" in properties
-    assert f"Pkg.Revision={revision}" in properties
+    assert f"Pkg.Revision={lock['revision']}" in properties
+    assert f"AndroidVersion.ExtensionLevel={lock['extension_level']}" in properties
+    build = (platform / "build.prop").read_text().splitlines()
+    major, _, minor = version.partition(".")
+    assert f"ro.build.version.sdk={major}" in build
+    assert f"ro.build.version.sdk_full={major}.{minor or '0'}" in build
     assert "AndroidVersion.IsBaseSdk=true" in properties
     assert "wear-sdk" not in (platform / "optional/optional.json").read_text()
     assert not (platform / "optional/wear-sdk.jar").exists()
@@ -73,10 +87,30 @@ def verify_layout(platform: Path, system: Path, version: str, revision: int) -> 
 
 
 def verify_compilation(
-    platform: Path, system: Path, jdk: Path, build_tools: Path, work: Path
+    platform: Path, system: Path, jdk: Path, build_tools: Path, work: Path, version: str
 ) -> None:
     javac = jdk / "bin/javac"
     public = platform / "android.jar"
+    major, _, minor = version.partition(".")
+    for jar in (public, system):
+        constants = run(
+            jdk / "bin/javap",
+            "-classpath",
+            jar,
+            "-constants",
+            "android.os.Build$VERSION_CODES_FULL",
+        )
+        latest = max(
+            int(line.split(" = ")[1].rstrip(";"))
+            for line in constants.splitlines()
+            if "public static final int " in line
+        )
+        assert latest == int(major) * 100000 + int(minor or "0"), jar
+        parent = run(
+            jdk / "bin/javap", "-classpath", jar, "android.net.NetworkSpecifier"
+        )
+        for method in ("canBeSatisfiedBy(android.net.NetworkSpecifier)", "redact()"):
+            assert (method in parent) == (jar == system), (jar, method)
     args = [
         "-source",
         "8",
@@ -117,11 +151,13 @@ def verify_compilation(
         public,
         "--manifest",
         TESTS / "AndroidManifest.xml",
+        "--target-sdk-version",
+        major,
         "-o",
         apk,
         compiled,
     )
-    assert "targetSdkVersion:'37'" in run(aapt2, "dump", "badging", apk)
+    assert f"targetSdkVersion:'{major}'" in run(aapt2, "dump", "badging", apk)
 
 
 def main() -> None:
@@ -144,25 +180,25 @@ def main() -> None:
         for name, spec in lock["files"].items():
             if name.startswith("aosstudio-jdk-"):
                 fetch(name, spec)
-                extract(CACHE / name, jdk)
+                extract(cached(name), jdk)
             if spec["role"] == "verification":
                 fetch(name, spec)
-                run("unzip", "-q", CACHE / name, "-d", work)
+                run("unzip", "-q", cached(name), "-d", work)
 
         dist = OUT / "dist"
         system = dist / f"aosstudio-system-stubs-{version}.jar"
         run("unzip", "-q", dist / f"aosstudio-sdk-platform-{version}.zip", "-d", work)
         platform = work / f"android-{version}"
-        verify_layout(platform, system, version, lock["revision"])
+        verify_layout(platform, system, lock)
         run(
             jdk / "bin/java",
             "--class-path",
-            os.pathsep.join(str(CACHE / name) for name in asm),
+            os.pathsep.join(str(cached(name)) for name in asm),
             TESTS / "DeclaredMethods.java",
             platform / "android.jar",
             system,
         )
-        verify_compilation(platform, system, jdk, work / "build-tools", work)
+        verify_compilation(platform, system, jdk, work / "build-tools", work, version)
     print(f"SDK Platform {version} and System stubs verified")
 
 

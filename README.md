@@ -1,5 +1,15 @@
 # AOSStudio SDK Platform
 
-AOSStudio SDK Platform provides the public API and framework resources for compiling apps against Android 17, API 37.0. The SDK platform package installs as `platforms;android-37.0`. A separate System API stubs archive supports builds that need those APIs, such as WebView.
+AOSStudio SDK Platform provides the public APIs and framework resources for compiling apps against Android™ 16 and 17. Install the package that matches the project's compile SDK. The packages can coexist in one SDK root.
+
+| Compile SDK | SDK package |
+| --- | --- |
+| 36 | `platforms;android-36` |
+| 37.0 (default) | `platforms;android-37.0` |
+| 37.2 | `platforms;android-37.2` |
+
+For a manual installation, extract the matching platform ZIP under the SDK's `platforms/` directory. For example, the 37.2 package provides `platforms/android-37.2/android.jar`. Projects that need System APIs, such as WebView, can use the separate matching System stubs JAR as a compile-only dependency.
 
 The terms in [LICENSE](LICENSE) cover the project's build scripts, workflows, documentation, and verification fixtures. Upstream components retain their respective licenses and notices.
+
+Android is a trademark of Google LLC.

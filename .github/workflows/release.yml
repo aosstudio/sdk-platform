@@ -3,6 +3,15 @@ name: Release
 on:
   workflow_dispatch:
     inputs:
+      version:
+        description: SDK Platform version
+        type: choice
+        required: true
+        default: '37.0'
+        options:
+          - '36'
+          - '37.0'
+          - '37.2'
       build_revision:
         description: AOSStudio build revision for the locked SDK Platform version
         required: true
@@ -20,6 +29,7 @@ jobs:
       contents: write
     concurrency:
       group: nightly-release
+      queue: max
     steps:
       - name: Validate release revision
         env:
@@ -35,9 +45,13 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          PLATFORM_VERSION: ${{ inputs.version }}
         run: |
-          version=$(jq -er '.version' locks/inputs.json)
-          revision=$(jq -er '.revision' locks/inputs.json)
+          [[ "$PLATFORM_VERSION" =~ ^[0-9]+([.][0-9]+)?$ ]]
+          lock="locks/$PLATFORM_VERSION.json"
+          version=$(jq -er '.version' "$lock")
+          test "$version" = "$PLATFORM_VERSION"
+          revision=$(jq -er '.revision' "$lock")
           platform="aosstudio-sdk-platform-$version.zip"
           system="aosstudio-system-stubs-$version.jar"
           gh release download latest --pattern "$platform" --pattern "$system" --dir "$RUNNER_TEMP"
@@ -46,6 +60,13 @@ jobs:
           grep -Fx "Pkg.Revision=$revision" <<< "$properties"
           # SystemProperties is absent from the public android.jar.
           unzip -tq "$RUNNER_TEMP/$system" android/os/SystemProperties.class
+          unzip -p "$RUNNER_TEMP/$platform" "android-$version/android.jar" > "$RUNNER_TEMP/android.jar"
+          IFS=. read -r major minor <<< "$version"
+          for jar in android.jar "$system"; do
+            highest=$(javap -classpath "$RUNNER_TEMP/$jar" -constants "android.os.Build\$VERSION_CODES_FULL" |
+              awk '/public static final int/ && $7 + 0 > max { max = $7 + 0 } END { print max }')
+            test "$highest" = "$((major * 100000 + ${minor:-0}))"
+          done
           printf '%s\n' 'assets<<EOF' "$platform" "$system" EOF >> "$GITHUB_OUTPUT"
           printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
 

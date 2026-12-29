@@ -8,16 +8,18 @@ import re
 from shutil import copyfile, copytree, rmtree
 import subprocess
 import tarfile
+from xml.etree import ElementTree
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from build_common.fetch import sha256_file
 
 from inputs import (
-    CACHE,
     HOST_TRIPLET,
     OUT,
     ROOT,
+    VERSION,
     Lock,
+    cached,
     fetch_all,
     read_lock,
 )
@@ -39,13 +41,15 @@ COMMANDS = {
 }
 ANNOTATIONS = WORK / "stub-annotations.jar"
 STUB_LICENSES = ("icu-LICENSE", "libcore-LICENSE")
-SDK_ANNOTATIONS = (
+SDK_ANNOTATIONS: tuple[str, ...] = (
     "android/annotation/FlaggedApi.class",
     "android/annotation/NonNull.class",
     "android/annotation/Nullable.class",
     "androidx/annotation/RecentlyNonNull.class",
     "androidx/annotation/RecentlyNullable.class",
 )
+if VERSION == "37.2":
+    SDK_ANNOTATIONS += ("android/annotation/RequiresFlag.class",)
 
 
 def tool(command: str) -> Path:
@@ -81,11 +85,11 @@ def stage(lock: Lock) -> None:
             directory = name.removesuffix(".tar.gz")
             if directory == "development-build":
                 directory = "development/build"
-            extract(CACHE / name, SOURCES / directory)
+            extract(cached(name), SOURCES / directory)
         elif spec["role"] == "tool" and name.startswith("aosstudio-jdk-"):
-            extract(CACHE / name, JDK)
+            extract(cached(name), JDK)
         elif spec["role"] == "tool":
-            extract(CACHE / name, TOOLS)
+            extract(cached(name), TOOLS)
     run(
         "patch",
         "--batch",
@@ -152,6 +156,7 @@ def compile_signature(
     print(f"Building {name} stubs", flush=True)
     run(
         tool("metalava"),
+        "-J-Xmx3g",
         "--no-color",
         "--jdk-home",
         JDK,
@@ -180,8 +185,12 @@ def public_signatures(api: Path) -> tuple[Path, Path]:
     public = api / "public.txt"
     baseline = WORK / "signature-classes.jar"
     baseline_sources = compile_signature("signature", [public], [ANNOTATIONS], baseline)
+    combined = WORK / "system-signature-classes.jar"
+    compile_signature(
+        "system-signature", [public, api / "system.txt"], [ANNOTATIONS], combined
+    )
     upstream = WORK / "upstream-public-stubs"
-    with ZipFile(CACHE / "aosp-public-stub-sources.jar") as archive:
+    with ZipFile(cached("aosp-public-stub-sources.jar")) as archive:
         for stub in sorted(baseline_sources.rglob("*.java")):
             name = stub.relative_to(baseline_sources)
             destination = upstream / name
@@ -193,12 +202,13 @@ def public_signatures(api: Path) -> tuple[Path, Path]:
         JDK / "bin/java",
         "-Xmx3g",
         "--class-path",
-        CACHE / "asm-9.9.jar",
+        cached("asm-9.9.jar"),
         ROOT / "scripts/DeclaredOverrides.java",
         baseline,
         upstream,
         ANNOTATIONS,
         declared_overrides,
+        combined,
     )
     methods: dict[str, list[str]] = {}
     for entry in declared_overrides.read_text(encoding="utf-8").splitlines():
@@ -237,7 +247,7 @@ def build_framework(lock: Lock) -> Path:
     remote = WORK / "remote-raw-res"
     apk = WORK / "framework-res.apk"
     aapt2 = tool("aapt2")
-    flags = f"@{ROOT / 'configs/framework-feature-flags.txt'}"
+    flags = f"@{snapshot(lock, 'framework-feature-flags.txt')}"
     print("Compiling framework resources", flush=True)
     run(
         aapt2,
@@ -277,6 +287,8 @@ def build_framework(lock: Lock) -> Path:
         framework / "remote_color_resources_res/symbols.xml",
         remote / "values/symbols.xml",
     )
+    if lock["version"] == "37.2":
+        copytree(ROOT / "api/37.2/dynamic-colors", remote, dirs_exist_ok=True)
     run(aapt2, "compile", "--dir", remote, "-o", overlay)
     api = lock["version"].partition(".")[0]
     run(
@@ -308,9 +320,18 @@ def build_framework(lock: Lock) -> Path:
     return apk
 
 
-def build_core(api: Path, public: Path, output: Path) -> None:
+def snapshot(lock: Lock, name: str) -> Path:
+    (file,) = (key for key in lock["snapshots"] if Path(key).name == name)
+    return ROOT / file
+
+
+def build_core(lock: Lock, public: Path, output: Path) -> None:
     print("Building core system-module stubs", flush=True)
-    asm = sorted(CACHE.glob("asm*-9.9.jar"))
+    asm = sorted(
+        cached(name)
+        for name, spec in lock["files"].items()
+        if spec["role"] == "java-dependency"
+    )
     exclude = {"JarJarMojo.java", "JarJarTask.java", "AntJarProcessor.java"}
     jarjar_source = [
         file
@@ -324,10 +345,12 @@ def build_core(api: Path, public: Path, output: Path) -> None:
     lambda_root = SOURCES / "libcore-lambda"
     sources = [
         lambda_root / member
-        for member in (ROOT / "configs/lambda-sources.txt").read_text().splitlines()
+        for member in snapshot(lock, "lambda-sources.txt").read_text().splitlines()
     ]
     lambda_classes = WORK / "classes/lambda"
-    javac("lambda", sources, lambda_classes, [public])
+    # QPR2 compiles libcore's @Hide annotation, then removes it with JarJar.
+    annotations = [cached("Hide.java")] if "Hide.java" in lock["files"] else []
+    javac("lambda", [*sources, *annotations], lambda_classes, [public])
     for source in sources:
         target = lambda_classes / source.relative_to(lambda_root / "java")
         copyfile(source, target)
@@ -341,7 +364,7 @@ def build_core(api: Path, public: Path, output: Path) -> None:
         os.pathsep.join(map(str, [jarjar, *asm])),
         "com.tonicsystems.jarjar.Main",
         "process",
-        CACHE / "libcore-lambda-rules.txt",
+        cached("libcore-lambda-rules.txt"),
         raw_lambda,
         mapped_lambda,
     )
@@ -350,7 +373,7 @@ def build_core(api: Path, public: Path, output: Path) -> None:
         ZipFile(public) as public_jar,
         ZipFile(core, "w", compression=ZIP_DEFLATED) as archive,
     ):
-        for name in (api / "core-classes.txt").read_text().splitlines():
+        for name in snapshot(lock, "core-classes.txt").read_text().splitlines():
             info = ZipInfo(
                 name,
                 (
@@ -428,6 +451,7 @@ def platform_data(lock: Lock, platform: Path, api: Path) -> None:
     for key, value in {
         "PLATFORM_VERSION": lock["android_version"],
         "PLATFORM_SDK_VERSION": lock["version"],
+        "PLATFORM_SDK_PACKAGE_REVISION": str(lock["revision"]),
         "PLATFORM_SDK_EXTENSION_VERSION": lock["extension_level"],
         "PLATFORM_IS_BASE_SDK": "true",
         "PLATFORM_VERSION_CODENAME": "",
@@ -451,15 +475,66 @@ def platform_data(lock: Lock, platform: Path, api: Path) -> None:
     licenses.mkdir()
     copyfile(ROOT / "LICENSE", licenses / "AOSStudio-LICENSE")
     copyfile(SOURCES / "framework-res/NOTICE", licenses / "framework-res-NOTICE")
-    copyfile(CACHE / "apache-http-NOTICE", licenses / "apache-http-NOTICE")
+    copyfile(cached("apache-http-NOTICE"), licenses / "apache-http-NOTICE")
     for name in STUB_LICENSES:
-        copyfile(CACHE / name, licenses / name)
+        copyfile(cached(name), licenses / name)
     copyfile(JDK / "legal/java.base/LICENSE", licenses / "libcore-lambda-LICENSE")
+
+
+def filter_preview_metadata(platform: Path, public: Path, system: Path) -> None:
+    # The 37.2 AndroidX metadata predates API finalization. Some new classes
+    # moved to System APIs or were removed before the platform source release.
+    data = platform / "data"
+    history = ElementTree.parse(data / "api-versions.xml")
+    hidden: set[str] = set()
+    removed: set[str] = set()
+    with ZipFile(public) as sdk, ZipFile(system) as combined:
+        public_names = set(sdk.namelist())
+        system_names = set(combined.namelist())
+        for entry in history.findall("class[@since='37.2']"):
+            name = entry.attrib["name"]
+            if f"{name}.class" in public_names:
+                continue
+            history.getroot().remove(entry)
+            qualified = name.replace("/", ".").replace("$", ".")
+            hidden.add(qualified)
+            if f"{name}.class" not in system_names:
+                removed.add(qualified)
+    history.write(data / "api-versions.xml", encoding="utf-8", xml_declaration=True)
+
+    aidl = platform / "framework.aidl"
+    aidl.write_text(
+        "".join(
+            line
+            for line in aidl.read_text().splitlines(keepends=True)
+            if line.split()[-1].removesuffix(";") not in removed
+        )
+    )
+    with (
+        ZipFile(cached("annotations.zip")) as source,
+        ZipFile(data / "annotations.zip", "w") as output,
+    ):
+        for info in source.infolist():
+            root = ElementTree.fromstring(source.read(info))
+            for item in root.findall("item"):
+                if item.attrib["name"].split()[0] in hidden:
+                    root.remove(item)
+            if len(root):
+                output.writestr(
+                    info,
+                    ElementTree.tostring(root, encoding="utf-8", xml_declaration=True),
+                )
 
 
 def build(lock: Lock) -> None:
     version = lock["version"]
-    api = ROOT / "api" / version
+    api = WORK / "api"
+    copytree(ROOT / "api" / version, api)
+    for name, spec in lock["files"].items():
+        if spec["role"] == "api":
+            copyfile(cached(name), api / name)
+        elif spec["role"] == "platform-metadata":
+            copyfile(cached(name), api / "metadata" / name)
     platform = WORK / f"android-{version}"
     platform.mkdir()
     platform_data(lock, platform, api)
@@ -478,18 +553,20 @@ def build(lock: Lock) -> None:
     jar(platform / "android-stubs-src.jar", public_src)
     resources = build_framework(lock)
     assemble_public_jar(public, resources, platform / "android.jar")
-    build_core(api, public, platform / "core-for-system-modules.jar")
+    build_core(lock, public, platform / "core-for-system-modules.jar")
     optional_libraries(platform, public)
 
     system = WORK / f"aosstudio-system-stubs-{version}.jar"
     compile_signature(
         "system", [*signatures, api / "system.txt"], [ANNOTATIONS], system
     )
+    if version == "37.2":
+        filter_preview_metadata(platform, public, system)
     notices = WORK / "system-notices/META-INF"
     notices.mkdir(parents=True)
     copyfile(ROOT / "LICENSE", notices / "LICENSE")
     for name in STUB_LICENSES:
-        copyfile(CACHE / name, notices / name)
+        copyfile(cached(name), notices / name)
     copyfile(SOURCES / "development-sdk/sdk_files_NOTICE.txt", notices / "NOTICE")
     run(
         JDK / "bin/jar",

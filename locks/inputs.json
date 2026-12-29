@@ -214,8 +214,8 @@
     },
     "aosstudio-jdk-21.0.13.1-2-x86_64-linux-gnu.tar.gz": {
       "license": "GPL-2.0-only WITH Classpath-exception-2.0",
-      "sha256": "8f00f0ccd3a0d5fa5374a9de12baf199b119b0228ae1370c38ffb36f0a789333",
-      "url": "https://github.com/aosstudio/jdk/releases/download/v21.0.13.1%2B2-1/aosstudio-jdk-21.0.13.1-2-x86_64-linux-gnu.tar.gz",
+      "sha256": "205086b46005ac89fd2d815594507295a30462d88debb4f2ce3a292b6e843a8b",
+      "url": "https://github.com/aosstudio/jdk/releases/download/v21.0.13.1%2B2-2/aosstudio-jdk-21.0.13.1-2-x86_64-linux-gnu.tar.gz",
       "role": "tool"
     },
     "asm-9.9.jar": {
@@ -237,8 +237,8 @@
       "role": "java-dependency"
     },
     "aosstudio-build-tools-36.0.0-x86_64-linux-gnu.zip": {
-      "url": "https://github.com/aosstudio/build-tools/releases/download/v36.0.0-1/aosstudio-build-tools-36.0.0-x86_64-linux-gnu.zip",
-      "sha256": "4d3083812cb4ef3ad87fc28e2c4d3fd2ee0dff3dcaf59faf3e2cc67050a7633a",
+      "url": "https://github.com/aosstudio/build-tools/releases/download/v36.0.0-2/aosstudio-build-tools-36.0.0-x86_64-linux-gnu.zip",
+      "sha256": "090fb3f50baeefcc0b3b2d88216c65bc669533d18c027b4015fdcbd23675308e",
       "license": "Apache-2.0 and bundled upstream notices",
       "role": "verification"
     }

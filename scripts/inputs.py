@@ -41,7 +41,7 @@ class Lock(Inputs):
 
 COMMON = cast(Inputs, json.loads((LOCKS / "common.json").read_bytes()))
 VERSION = os.environ.get("PLATFORM_VERSION", "37.0")
-if VERSION not in ("36", "37.0", "37.1", "37.2"):
+if VERSION not in {p.stem for p in LOCKS.glob("[0-9]*.json")}:
     raise ValueError(f"Unsupported SDK Platform version: {VERSION}")
 
 

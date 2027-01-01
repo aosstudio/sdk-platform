@@ -32,12 +32,12 @@
       "sha256": "b6acaf6c303bc204a49e46b432dd3fcfe00b63e951337f91e3bfcac9aceb06fe",
       "url": "https://android.googlesource.com/platform/frameworks/base/+archive/94b4c163b7dfe5ce3607f7bb8456f9573f7de57d/test-base/api.tar.gz"
     },
-    "android-test-mock-api.tar.gz": {
+    "android-test-mock.tar.gz": {
       "format": "gitiles-tree",
       "license": "Apache-2.0",
       "role": "source",
-      "sha256": "60e14f562ee39be514a99072210b6c7ac3257404b1c735398ad116c2b728925b",
-      "url": "https://android.googlesource.com/platform/frameworks/base/+archive/94b4c163b7dfe5ce3607f7bb8456f9573f7de57d/test-mock/api.tar.gz"
+      "sha256": "706dc4c007d5470298249c27c93f698bb357a231487b8ed64deb3701effdb3dc",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+archive/94b4c163b7dfe5ce3607f7bb8456f9573f7de57d/test-mock.tar.gz"
     },
     "android-test-runner-api.tar.gz": {
       "format": "gitiles-tree",
@@ -92,8 +92,8 @@
       "format": "gitiles-tree",
       "license": "Apache-2.0",
       "role": "source",
-      "sha256": "2c939b13a00cd31b487038a3a10ef950d2df898b65886696272bb5b624ecfc79",
-      "url": "https://android.googlesource.com/platform/packages/services/Car/+archive/d7e0c925749920b8857441b9b0243b45f3b6e10f/car-lib/api.tar.gz"
+      "sha256": "09c6b9abac9869181779cb14afd7c242a00cbde9666951c9b2fd4c62ce6a40a4",
+      "url": "https://android.googlesource.com/platform/packages/services/Car/+archive/42f4a1ef89e942da6759edbe099d8e3b3d8640ba/car-lib/api.tar.gz"
     },
     "categories.txt": {
       "format": "gitiles-text",
@@ -148,8 +148,8 @@
       "format": "gitiles-tree",
       "license": "Apache-2.0",
       "role": "source",
-      "sha256": "9fff71f8e22b697d7340cd6715b063512b1ba55f15de4ad98831789480c71b2d",
-      "url": "https://android.googlesource.com/platform/tools/metalava/+archive/e33bb96bcd3279859f4d824ba3d17a36b56c2f68/stub-annotations/src/main/java.tar.gz"
+      "sha256": "09bd93e3175f9f4e3aaf8c0be54eb134bfb4a3ad09d9e4f9a00d329bfb5f5fd7",
+      "url": "https://android.googlesource.com/platform/tools/metalava/+archive/18ac968eeade426c0bcf238536ed498fad386683/stub-annotations/src/main/java.tar.gz"
     },
     "public.txt": {
       "format": "gitiles-text",

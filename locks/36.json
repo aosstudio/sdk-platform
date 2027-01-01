@@ -32,12 +32,12 @@
       "sha256": "d97aee01acb553574ba2070d850c6b4e7c8a287491142c3e008ece86a5f45521",
       "url": "https://android.googlesource.com/platform/frameworks/base/+archive/99b01a65cc4c104933788b3143285ab6bae65827/test-base/api.tar.gz"
     },
-    "android-test-mock-api.tar.gz": {
+    "android-test-mock.tar.gz": {
       "format": "gitiles-tree",
       "license": "Apache-2.0",
       "role": "source",
-      "sha256": "9c8c26d31190286e74fd76b3778e51b58df6ca5ebae00c7cee7ff1480750017a",
-      "url": "https://android.googlesource.com/platform/frameworks/base/+archive/99b01a65cc4c104933788b3143285ab6bae65827/test-mock/api.tar.gz"
+      "sha256": "51c0d1132502c812ff7bf6b49852faf9cf788dd0d161f5152e97327166bd09bf",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+archive/45034f0663f960d9ee5fb0a101a4732b71f6e2f4/test-mock.tar.gz"
     },
     "android-test-runner-api.tar.gz": {
       "format": "gitiles-tree",

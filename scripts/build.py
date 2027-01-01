@@ -1,7 +1,9 @@
 """Build an SDK platform and its accompanying System API stubs."""
 
+from collections import Counter
 from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime
+import json
 import os
 from pathlib import Path
 import re
@@ -17,7 +19,6 @@ from inputs import (
     HOST_TRIPLET,
     OUT,
     ROOT,
-    VERSION,
     Lock,
     cached,
     fetch_all,
@@ -48,8 +49,6 @@ SDK_ANNOTATIONS: tuple[str, ...] = (
     "androidx/annotation/RecentlyNonNull.class",
     "androidx/annotation/RecentlyNullable.class",
 )
-if VERSION == "37.2":
-    SDK_ANNOTATIONS += ("android/annotation/RequiresFlag.class",)
 
 
 def tool(command: str) -> Path:
@@ -82,25 +81,11 @@ def extract(source: Path, destination: Path) -> None:
 def stage(lock: Lock) -> None:
     for name, spec in lock["files"].items():
         if spec["role"] == "source":
-            directory = name.removesuffix(".tar.gz")
-            if directory == "development-build":
-                directory = "development/build"
-            extract(cached(name), SOURCES / directory)
+            extract(cached(name), SOURCES / name.removesuffix(".tar.gz"))
         elif spec["role"] == "tool" and name.startswith("aosstudio-jdk-"):
             extract(cached(name), JDK)
         elif spec["role"] == "tool":
             extract(cached(name), TOOLS)
-    run(
-        "patch",
-        "--batch",
-        "--forward",
-        "--fuzz=0",
-        "-p1",
-        "-d",
-        SOURCES / "development",
-        "-i",
-        ROOT / "patches/aosp-17-platform-without-wear.patch",
-    )
 
 
 def jar(output: Path, content: Path) -> None:
@@ -149,7 +134,7 @@ def javac(
     )
 
 
-def compile_signature(
+def compile_stubs(
     name: str, signatures: Sequence[Path], classpath: Sequence[Path], output: Path
 ) -> Path:
     source = WORK / "stubs" / name
@@ -184,19 +169,21 @@ def compile_signature(
 def public_signatures(api: Path) -> tuple[Path, Path]:
     public = api / "public.txt"
     baseline = WORK / "signature-classes.jar"
-    baseline_sources = compile_signature("signature", [public], [ANNOTATIONS], baseline)
+    compile_stubs("signature", [public], [ANNOTATIONS], baseline)
     combined = WORK / "system-signature-classes.jar"
-    compile_signature(
+    compile_stubs(
         "system-signature", [public, api / "system.txt"], [ANNOTATIONS], combined
     )
     upstream = WORK / "upstream-public-stubs"
     with ZipFile(cached("aosp-public-stub-sources.jar")) as archive:
-        for stub in sorted(baseline_sources.rglob("*.java")):
-            name = stub.relative_to(baseline_sources)
-            destination = upstream / name
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            destination.write_bytes(archive.read(name.as_posix()))
-
+        archive.extractall(
+            upstream, [n for n in archive.namelist() if n.endswith(".java")]
+        )
+    # Javadoc imports may reference System types absent from the public API.
+    candidate = WORK / "snapshot.jar"
+    classes = WORK / "classes/snapshot"
+    javac("snapshot", upstream.rglob("*.java"), classes, [ANNOTATIONS, combined])
+    jar(candidate, classes)
     declared_overrides = WORK / "declared-overrides.tsv"
     run(
         JDK / "bin/java",
@@ -209,6 +196,8 @@ def public_signatures(api: Path) -> tuple[Path, Path]:
         ANNOTATIONS,
         declared_overrides,
         combined,
+        candidate,
+        WORK / "public-input.txt",
     )
     methods: dict[str, list[str]] = {}
     for entry in declared_overrides.read_text(encoding="utf-8").splitlines():
@@ -287,8 +276,11 @@ def build_framework(lock: Lock) -> Path:
         framework / "remote_color_resources_res/symbols.xml",
         remote / "values/symbols.xml",
     )
-    if lock["version"] == "37.2":
-        copytree(ROOT / "api/37.2/dynamic-colors", remote, dirs_exist_ok=True)
+    for path in lock["snapshots"]:
+        if Path(path).parent.parent.name == "dynamic-colors":
+            target = remote / Path(path).parent.name
+            target.mkdir(exist_ok=True)
+            copyfile(ROOT / path, target / Path(path).name)
     run(aapt2, "compile", "--dir", remote, "-o", overlay)
     api = lock["version"].partition(".")[0]
     run(
@@ -352,7 +344,8 @@ def build_core(lock: Lock, public: Path, output: Path) -> None:
     annotations = [cached("Hide.java")] if "Hide.java" in lock["files"] else []
     javac("lambda", [*sources, *annotations], lambda_classes, [public])
     for source in sources:
-        target = lambda_classes / source.relative_to(lambda_root / "java")
+        target = lambda_classes / "ojluni/src/lambda" / source.relative_to(lambda_root)
+        target.parent.mkdir(parents=True, exist_ok=True)
         copyfile(source, target)
 
     raw_lambda = WORK / "lambda-raw.jar"
@@ -392,12 +385,21 @@ def build_core(lock: Lock, public: Path, output: Path) -> None:
 
 def assemble_public_jar(public: Path, resources: Path, output: Path) -> None:
     annotations = WORK / "exported-annotations.jar"
-    with (
-        ZipFile(ANNOTATIONS) as inputs,
-        ZipFile(annotations, "w", compression=ZIP_DEFLATED) as archive,
-    ):
-        for name in SDK_ANNOTATIONS:
-            archive.writestr(inputs.getinfo(name), inputs.read(name))
+    exported = list(SDK_ANNOTATIONS)
+    with ZipFile(ANNOTATIONS) as inputs:
+        if "android/annotation/RequiresFlag.class" in inputs.namelist():
+            exported.append("android/annotation/RequiresFlag.class")
+    run(
+        JDK / "bin/java",
+        "--class-path",
+        os.pathsep.join(
+            str(cached(name)) for name in ("asm-9.9.jar", "asm-tree-9.9.jar")
+        ),
+        ROOT / "scripts/StubAnnotations.java",
+        ANNOTATIONS,
+        annotations,
+        *exported,
+    )
     run(tool("merge_zips"), "-j", "-D", output, public, resources, annotations)
 
 
@@ -406,19 +408,44 @@ def optional_libraries(platform: Path, public: Path) -> None:
     names = {"apache-http": "org.apache.http.legacy", "car": "android.car"}
     for source, name in names.items():
         signature = SOURCES / f"{source}-api/current.txt"
-        compile_signature(
+        compile_stubs(
             name, [signature], [public, ANNOTATIONS], optional / f"{name}.jar"
         )
 
     test_jars: list[Path] = []
     for package in ("base", "mock", "runner"):
         name = f"android.test.{package}"
-        signature = SOURCES / f"android-test-{package}-api/current.txt"
+        classpath = [public, ANNOTATIONS, *test_jars]
+        module = SOURCES / f"android-test-{package}"
+        if module.is_dir():
+            # A source-only extraction loses previously released APIs marked @hide.
+            # The signature alone omits overrides of hidden parent methods.
+            declared = WORK / f"{name}-declared.txt"
+            run(
+                tool("metalava"),
+                "-J-Xmx3g",
+                "--no-color",
+                "--jdk-home",
+                JDK,
+                "--source-path",
+                module / "src",
+                "--classpath",
+                os.pathsep.join(map(str, classpath)),
+                "--hide",
+                "UnresolvedImport",
+                "--hide",
+                "DeprecationMismatch",
+                "--api",
+                declared,
+            )
+            signatures = [module / "api/current.txt", declared]
+        else:
+            signatures = [SOURCES / f"android-test-{package}-api/current.txt"]
         library = optional / f"{name}.jar"
-        compile_signature(name, [signature], [public, ANNOTATIONS, *test_jars], library)
+        compile_stubs(name, signatures, classpath, library)
         test_jars.append(library)
 
-    compile_signature(
+    compile_stubs(
         "uiautomator",
         [SOURCES / "uiautomator-api/current.txt"],
         [public, ANNOTATIONS, *test_jars],
@@ -437,7 +464,11 @@ def platform_data(lock: Lock, platform: Path, api: Path) -> None:
         folder = platform if path.name in {"build.prop", "framework.aidl"} else data
         copyfile(path, folder / path.name)
     copyfile(api / "api-versions.xml", data / "api-versions.xml")
-    copyfile(SOURCES / "development/build/optional.json", optional / "optional.json")
+    libraries = json.loads(cached("optional.json").read_bytes())
+    (optional / "optional.json").write_text(
+        json.dumps([lib for lib in libraries if lib["name"] != "wear-sdk"], indent=2)
+        + "\n"
+    )
     copyfile(dev / "sdk.properties", platform / "sdk.properties")
     copytree(SOURCES / "framework-res/res", data / "res")
     copytree(SOURCES / "binder-headers", optional / "libbinder_ndk_cpp")
@@ -481,49 +512,149 @@ def platform_data(lock: Lock, platform: Path, api: Path) -> None:
     copyfile(JDK / "legal/java.base/LICENSE", licenses / "libcore-lambda-LICENSE")
 
 
-def filter_preview_metadata(platform: Path, public: Path, system: Path) -> None:
-    # The 37.2 AndroidX metadata predates API finalization. Some new classes
-    # moved to System APIs or were removed before the platform source release.
-    data = platform / "data"
-    history = ElementTree.parse(data / "api-versions.xml")
-    hidden: set[str] = set()
-    removed: set[str] = set()
-    with ZipFile(public) as sdk, ZipFile(system) as combined:
-        public_names = set(sdk.namelist())
-        system_names = set(combined.namelist())
-        for entry in history.findall("class[@since='37.2']"):
-            name = entry.attrib["name"]
-            if f"{name}.class" in public_names:
-                continue
-            history.getroot().remove(entry)
-            qualified = name.replace("/", ".").replace("$", ".")
-            hidden.add(qualified)
-            if f"{name}.class" not in system_names:
-                removed.add(qualified)
-    history.write(data / "api-versions.xml", encoding="utf-8", xml_declaration=True)
+def signature_classes(path: Path) -> set[str]:
+    package = ""
+    classes = set()
+    for line in path.read_text().splitlines():
+        if line.startswith("package "):
+            package = line.split()[1].replace(".", "/")
+        elif match := re.match(
+            r"^  .*?\b(?:class|interface|enum) ([\w.$]+)(?=[ <{]).*{$", line
+        ):
+            classes.add(package + "/" + match[1].replace(".", "$") + ".class")
+    return classes
 
-    aidl = platform / "framework.aidl"
-    aidl.write_text(
+
+def framework_aidl(platform: Path, api: Path) -> None:
+    # The frozen inventory includes in-flight parcelables. Keep the SDK snapshot's
+    # declarations and accept additions backed by the release's System sources.
+    source = api / "system-current.txt"
+    if not source.exists():
+        return
+    declared = {
+        name.removesuffix(".class").replace("/", ".").replace("$", ".")
+        for name in signature_classes(source)
+    }
+    snapshot_lines = set(cached("snapshot-framework.aidl").read_text().splitlines())
+    inventory = platform / "framework.aidl"
+    inventory.write_text(
         "".join(
             line
-            for line in aidl.read_text().splitlines(keepends=True)
-            if line.split()[-1].removesuffix(";") not in removed
+            for line in inventory.read_text().splitlines(keepends=True)
+            if line.rstrip() in snapshot_lines
+            or line.split()[-1].removesuffix(";") in declared
         )
     )
+
+
+def sdk_values(lock: Lock, data: Path) -> None:
+    # Metalava sees @SdkConstant even on hidden and System-only declarations.
+    # Replace the earlier owners' contributions without losing other modules.
+    for role in ("sdk-values-base", "sdk-values"):
+        source = SOURCES / role
+        for name, spec in lock["files"].items():
+            if spec["role"] != role:
+                continue
+            target = source / spec["url"].split("/java/")[1].split("?")[0]
+            target.parent.mkdir(parents=True, exist_ok=True)
+            copyfile(cached(name), target)
+        if not source.exists():
+            continue
+        output = WORK / role
+        # These are partial framework sources. Only extract the SDK indexes.
+        checks = (
+            "UnresolvedImport",
+            "DeprecationMismatch",
+            "BroadcastBehavior",
+            "RequiresPermission",
+            "SdkConstant",
+            "Todo",
+            "UnclosedInlineTag",
+        )
+        run(
+            tool("metalava"),
+            "-J-Xmx3g",
+            "--no-color",
+            "--jdk-home",
+            JDK,
+            "--source-path",
+            source,
+            "--classpath",
+            os.pathsep.join(
+                map(str, [ANNOTATIONS, WORK / "system-signature-classes.jar"])
+            ),
+            *(arg for check in checks for arg in ("--hide", check)),
+            "--sdk-values",
+            output,
+        )
+        for path in output.glob("*.txt"):
+            # Distinct fields can publish the same action string.
+            values = Counter(path.read_text().splitlines())
+            if not values or path.name == "widgets.txt":
+                continue
+            index = data / path.name
+            entries = Counter(index.read_text().splitlines())
+            if role == "sdk-values-base":
+                entries -= values
+            else:
+                entries |= values
+            index.write_text(
+                "".join(entry + "\n" for entry in sorted(entries.elements()))
+            )
+
+
+def optional_history(platform: Path, data: Path) -> None:
+    # The frozen framework history and the separately shipped libraries can
+    # have different release dates. Use the SDK snapshot for library owners.
+    owners: set[str] = set()
+    for library in (platform / "optional").glob("*.jar"):
+        with ZipFile(library) as archive:
+            owners.update(
+                n.removesuffix(".class")
+                for n in archive.namelist()
+                if n.endswith(".class")
+            )
+    snapshot_history = ElementTree.parse(cached("optional-history.xml"))
+    entries = {
+        c.attrib["name"]: c
+        for c in snapshot_history.findall("class")
+        if c.attrib["name"] in owners
+    }
+    history = ElementTree.parse(data / "api-versions.xml")
+    root = history.getroot()
+    for i, entry in enumerate(root):
+        if entry.tag == "class" and entry.attrib["name"] in entries:
+            root[i] = entries[entry.attrib["name"]]
+    history.write(data / "api-versions.xml", encoding="utf-8", xml_declaration=True)
+
+
+def sdk_annotations(data: Path, public: Path) -> None:
+    # Drop annotations for withdrawn preview classes, including nested types.
+    with ZipFile(WORK / "snapshot.jar") as preview, ZipFile(public) as final:
+        withdrawn = {
+            name.removesuffix(".class").replace("/", ".").replace("$", ".")
+            for name in set(preview.namelist()).difference(final.namelist())
+            if name.endswith(".class")
+        }
+    if not withdrawn:
+        return
     with (
         ZipFile(cached("annotations.zip")) as source,
         ZipFile(data / "annotations.zip", "w") as output,
     ):
         for info in source.infolist():
-            root = ElementTree.fromstring(source.read(info))
-            for item in root.findall("item"):
-                if item.attrib["name"].split()[0] in hidden:
+            content = source.read(info)
+            root = ElementTree.fromstring(content)
+            items = root.findall("item")
+            for item in items:
+                if item.attrib["name"].split()[0] in withdrawn:
                     root.remove(item)
             if len(root):
-                output.writestr(
-                    info,
-                    ElementTree.tostring(root, encoding="utf-8", xml_declaration=True),
-                )
+                if len(root) != len(items):
+                    content = ElementTree.tostring(
+                        root, encoding="utf-8", xml_declaration=True
+                    )
+                output.writestr(info, content)
 
 
 def build(lock: Lock) -> None:
@@ -549,19 +680,30 @@ def build(lock: Lock) -> None:
     jar(ANNOTATIONS, annotation_classes)
     public = WORK / "public-classes.jar"
     signatures = public_signatures(api)
-    public_src = compile_signature("public", signatures, [ANNOTATIONS], public)
+    upstream = WORK / "upstream-public-stubs"
+    if (WORK / "public-input.txt").read_text() == "signatures":
+        public_src = compile_stubs("public", signatures, [ANNOTATIONS], public)
+        for info in upstream.rglob("package-info.java"):
+            target = public_src / info.relative_to(upstream)
+            if target.parent.is_dir():
+                copyfile(info, target)
+    else:
+        public_src = upstream
+        copyfile(WORK / "snapshot.jar", public)
     jar(platform / "android-stubs-src.jar", public_src)
     resources = build_framework(lock)
     assemble_public_jar(public, resources, platform / "android.jar")
     build_core(lock, public, platform / "core-for-system-modules.jar")
     optional_libraries(platform, public)
+    data = platform / "data"
+    framework_aidl(platform, api)
+    sdk_values(lock, data)
+    if "optional-history.xml" in lock["files"]:
+        optional_history(platform, data)
+    sdk_annotations(data, public)
 
     system = WORK / f"aosstudio-system-stubs-{version}.jar"
-    compile_signature(
-        "system", [*signatures, api / "system.txt"], [ANNOTATIONS], system
-    )
-    if version == "37.2":
-        filter_preview_metadata(platform, public, system)
+    compile_stubs("system", [*signatures, api / "system.txt"], [ANNOTATIONS], system)
     notices = WORK / "system-notices/META-INF"
     notices.mkdir(parents=True)
     copyfile(ROOT / "LICENSE", notices / "LICENSE")

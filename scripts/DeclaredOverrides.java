@@ -12,6 +12,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.zip.ZipFile;
@@ -27,20 +28,61 @@ import javax.tools.JavaFileObject;
 import javax.tools.ToolProvider;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
+import org.objectweb.asm.FieldVisitor;
 import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 
 class DeclaredOverrides {
     private record Method(String name, String descriptor) {}
 
-    private record ApiClass(List<String> parents, Map<Method, Integer> methods) {}
+    private record Field(String name, String descriptor, int access, Object value) {}
+
+    private record ApiClass(int access, String signature, List<String> parents,
+            Map<Method, Integer> methods, Set<Field> fields) {
+        boolean sameDeclaration(ApiClass other) {
+            return other != null && access == other.access()
+                    && Objects.equals(signature, other.signature())
+                    && parents.equals(other.parents());
+        }
+    }
+
+    // A preview can also differ in qualifiers on unrelated classes. Accept the
+    // source snapshot as a unit only when its API matches the frozen signatures.
+    private static boolean matches(ApiClass expected, ApiClass candidate,
+            Map<String, ApiClass> hierarchy) {
+        if (!expected.sameDeclaration(candidate)
+                || !expected.fields().equals(candidate.fields())) {
+            return false;
+        }
+        int mask = Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED | Opcodes.ACC_STATIC;
+        for (var entry : expected.methods().entrySet()) {
+            Integer actual = candidate.methods().get(entry.getKey());
+            if (actual == null || ((actual ^ entry.getValue()) & mask) != 0) {
+                return false;
+            }
+        }
+        for (var entry : candidate.methods().entrySet()) {
+            Method method = entry.getKey();
+            if (!expected.methods().containsKey(method)
+                    && ((entry.getValue() & Opcodes.ACC_STATIC) != 0
+                        || method.name().equals("<init>")
+                        || !isInherited(hierarchy, expected, method, new HashSet<>()))) {
+                return false;
+            }
+        }
+        return true;
+    }
 
     public static void main(String[] args) throws IOException {
         Map<String, ApiClass> api = readApi(Path.of(args[0]));
-        // A public subclass may declare an override of a System-only method.
-        // Keep only public owners and inheritance edges. The combined method
-        // table also excludes members already declared as System-only on the owner.
         Map<String, ApiClass> combined = readApi(Path.of(args[4]));
+        var snapshot = readApi(Path.of(args[5]));
+        boolean compatible = api.keySet().equals(snapshot.keySet()) && api.entrySet().stream()
+                .allMatch(item -> matches(item.getValue(), snapshot.get(item.getKey()), combined));
+        System.out.println("Public API input: " + (compatible ? "source snapshot" : "frozen signatures"));
+        Files.writeString(Path.of(args[6]), compatible ? "source" : "signatures");
+        // Keep public owners and inheritance edges while resolving overrides of
+        // System-only parent methods. Exclude System-only declarations on the owner.
         api.forEach((name, type) -> type.methods().putAll(combined.get(name).methods()));
         var restored = new TreeMap<String, String>();
         var compiler = ToolProvider.getSystemJavaCompiler();
@@ -64,13 +106,14 @@ class DeclaredOverrides {
                         if (tree.getReturnType() == null
                                 || !(trees.getElement(getCurrentPath()) instanceof ExecutableElement method)
                                 || !(method.getEnclosingElement() instanceof TypeElement owner)
-                                || !method.getModifiers().contains(Modifier.PUBLIC)
+                                || !(method.getModifiers().contains(Modifier.PUBLIC)
+                                        || method.getModifiers().contains(Modifier.PROTECTED))
                                 || method.getModifiers().contains(Modifier.STATIC)) {
                             return null;
                         }
                         String name = internalName(task.getElements(), owner);
                         ApiClass type = api.get(name);
-                        if (type == null) {
+                        if (type == null || !type.sameDeclaration(snapshot.get(name))) {
                             return null;
                         }
                         String descriptor = descriptor(task, method);
@@ -102,11 +145,11 @@ class DeclaredOverrides {
                 output.write(entry.getKey() + "\t" + entry.getValue() + "\n");
             }
         }
-        System.out.println("Restored " + restored.size() + " declared public overrides");
+        System.out.println("Restored " + restored.size() + " declared overrides");
     }
 
     private static Map<String, ApiClass> readApi(Path jar) throws IOException {
-        var api = new HashMap<String, ApiClass>();
+        var classes = new HashMap<String, ApiClass>();
         try (var zip = new ZipFile(jar.toFile())) {
             for (var entry : zip.stream().filter(item -> item.getName().endsWith(".class")).toList()) {
                 try (var stream = zip.getInputStream(entry)) {
@@ -116,19 +159,39 @@ class DeclaredOverrides {
                         parents.add(reader.getSuperName());
                     }
                     var methods = new HashMap<Method, Integer>();
+                    var fields = new HashSet<Field>();
                     reader.accept(new ClassVisitor(Opcodes.ASM9) {
+                        @Override
+                        public void visit(int version, int access, String name, String signature,
+                                String superName, String[] interfaces) {
+                            classes.put(name, new ApiClass(access & (Opcodes.ACC_PUBLIC | Opcodes.ACC_FINAL
+                                    | Opcodes.ACC_ABSTRACT | Opcodes.ACC_INTERFACE), signature,
+                                    parents, methods, fields));
+                        }
+
+                        @Override
+                        public FieldVisitor visitField(int access, String name, String descriptor,
+                                String signature, Object value) {
+                            if ((access & (Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED)) != 0) {
+                                fields.add(new Field(name, descriptor, access, value));
+                            }
+                            return null;
+                        }
+
                         @Override
                         public MethodVisitor visitMethod(int access, String name, String descriptor,
                                 String signature, String[] exceptions) {
-                            methods.put(new Method(name, descriptor), access);
+                            if ((access & (Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED)) != 0
+                                    && (access & Opcodes.ACC_SYNTHETIC) == 0) {
+                                methods.put(new Method(name, descriptor), access);
+                            }
                             return null;
                         }
                     }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-                    api.put(reader.getClassName(), new ApiClass(parents, methods));
                 }
             }
         }
-        return api;
+        return classes;
     }
 
     private static boolean isInherited(Map<String, ApiClass> api, ApiClass type, Method method,

@@ -20,12 +20,33 @@
     "configs/lambda-sources.txt": "4a91d83eef6bd949e821d405fdd6fce9fce535a2ec3886882b2b8926da06f08f"
   },
   "files": {
+    "AutofillUiService.java": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0",
+      "role": "sdk-values",
+      "sha256": "1e2da11822f1c2d187eb4955fbbd3ab2b7bbadb9459867923741ca51b227d177",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/core/java/android/service/autofill/AutofillUiService.java?format=TEXT"
+    },
     "Hide.java": {
       "format": "gitiles-text",
       "license": "Apache-2.0",
       "role": "java-dependency",
       "sha256": "ea64e7cfcec4016cb3ecf97850ebe2e6f33851c810fe746b2dd2a0e8228658d0",
       "url": "https://android.googlesource.com/platform/frameworks/libs/modules-utils/+/3c5df8f02ce31a854d26d14b10c7674c57be1535/java/android/annotation/Hide.java?format=TEXT"
+    },
+    "Intent.java": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0",
+      "role": "sdk-values",
+      "sha256": "1936ec5ca4358fea52b4dc7e36801979f548b641229c817deb39bcc2260789b2",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/core/java/android/content/Intent.java?format=TEXT"
+    },
+    "Settings.java": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0",
+      "role": "sdk-values",
+      "sha256": "44150aa29c0fd1d9c043b6302f084c90838f9a4b0e57ab0c3190794d03d18b92",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/core/java/android/provider/Settings.java?format=TEXT"
     },
     "activity_actions.txt": {
       "format": "gitiles-text",
@@ -41,12 +62,12 @@
       "sha256": "b6acaf6c303bc204a49e46b432dd3fcfe00b63e951337f91e3bfcac9aceb06fe",
       "url": "https://android.googlesource.com/platform/frameworks/base/+archive/94b4c163b7dfe5ce3607f7bb8456f9573f7de57d/test-base/api.tar.gz"
     },
-    "android-test-mock-api.tar.gz": {
+    "android-test-mock.tar.gz": {
       "format": "gitiles-tree",
       "license": "Apache-2.0",
       "role": "source",
-      "sha256": "60e14f562ee39be514a99072210b6c7ac3257404b1c735398ad116c2b728925b",
-      "url": "https://android.googlesource.com/platform/frameworks/base/+archive/94b4c163b7dfe5ce3607f7bb8456f9573f7de57d/test-mock/api.tar.gz"
+      "sha256": "706dc4c007d5470298249c27c93f698bb357a231487b8ed64deb3701effdb3dc",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+archive/94b4c163b7dfe5ce3607f7bb8456f9573f7de57d/test-mock.tar.gz"
     },
     "android-test-runner-api.tar.gz": {
       "format": "gitiles-tree",
@@ -59,8 +80,8 @@
       "format": "gitiles-text",
       "license": "Apache-2.0, GPL-2.0-only WITH Classpath-exception-2.0, Unicode-3.0, and public domain (API declarations)",
       "role": "platform-metadata",
-      "sha256": "130f5bde53fccea3708726e47abdea698db515cc6f6ca92a73acbf9d80238550",
-      "url": "https://android.googlesource.com/platform/prebuilts/fullsdk/platforms/+/4838887d976d442a58dc3d5a01f375ca5e918917/android-37.2/data/annotations.zip?format=TEXT"
+      "sha256": "5aeca6a3d39ecb3b552f06891d877a24fdfd39c77a365533b359f481e4abf701",
+      "url": "https://android.googlesource.com/platform/prebuilts/sdk/+/3c89b5b6253265f5f0f8bac07a7a2a931817566d/37.2/public/data/annotations.zip?format=TEXT"
     },
     "aosp-public-stub-sources.jar": {
       "format": "gitiles-text",
@@ -80,8 +101,8 @@
       "format": "gitiles-text",
       "license": "Apache-2.0, GPL-2.0-only WITH Classpath-exception-2.0, Unicode-3.0, and public domain (API declarations)",
       "role": "api",
-      "sha256": "3cd2413cc3d1b285b1dff6d568116f351ae80c6274f3496e830e5669a9dd0ed9",
-      "url": "https://android.googlesource.com/platform/prebuilts/fullsdk/platforms/+/4838887d976d442a58dc3d5a01f375ca5e918917/android-37.2/data/api-versions.xml?format=TEXT"
+      "sha256": "03553ed82088a2764877aad933ca195891f4807ba4d2bfdac6ea03f8cd38b03b",
+      "url": "https://android.googlesource.com/platform/prebuilts/sdk/+/a4fe57362cba2d33571a7ade0d96d84ba6d5f6b7/37.2/public/data/api-versions.xml?format=TEXT"
     },
     "binder-headers.tar.gz": {
       "format": "gitiles-tree",
@@ -136,8 +157,8 @@
       "format": "gitiles-text",
       "license": "Apache-2.0, GPL-2.0-only WITH Classpath-exception-2.0, Unicode-3.0, and public domain (API declarations)",
       "role": "platform-metadata",
-      "sha256": "214a9275629fd2407b6f45eae2804d51275304aa881c7bbe8db233369b072131",
-      "url": "https://android.googlesource.com/platform/prebuilts/fullsdk/platforms/+/4838887d976d442a58dc3d5a01f375ca5e918917/android-37.2/framework.aidl?format=TEXT"
+      "sha256": "44c39810aa18b6d0b696e5fb4b8917bef9936b3ce09880917f0b41269edf265e",
+      "url": "https://android.googlesource.com/platform/prebuilts/sdk/+/a4fe57362cba2d33571a7ade0d96d84ba6d5f6b7/37.2/public/framework.aidl?format=TEXT"
     },
     "libcore-lambda-rules.txt": {
       "format": "gitiles-text",
@@ -173,6 +194,20 @@
       "role": "platform-metadata",
       "sha256": "2eecf40d89db982404ed8e0b8ab0baba535d36358a78298e025ef1e9beeee864",
       "url": "https://android.googlesource.com/platform/prebuilts/fullsdk/platforms/+/4838887d976d442a58dc3d5a01f375ca5e918917/android-37.2/data/service_actions.txt?format=TEXT"
+    },
+    "snapshot-framework.aidl": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0, GPL-2.0-only WITH Classpath-exception-2.0, Unicode-3.0, and public domain (API declarations)",
+      "role": "sdk-snapshot",
+      "sha256": "214a9275629fd2407b6f45eae2804d51275304aa881c7bbe8db233369b072131",
+      "url": "https://android.googlesource.com/platform/prebuilts/fullsdk/platforms/+/4838887d976d442a58dc3d5a01f375ca5e918917/android-37.2/framework.aidl?format=TEXT"
+    },
+    "system-current.txt": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0",
+      "role": "api",
+      "sha256": "bfbeebc15a53362a685180ab8ea745eb6c825a21b4bf6bcf25985f9ede9e5f87",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/008444ab4b0b846a884dcbe6de97d8d5cd4e7451/core/api/system-current.txt?format=TEXT"
     },
     "system.txt": {
       "format": "gitiles-text",

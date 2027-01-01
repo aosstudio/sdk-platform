@@ -50,6 +50,11 @@ class DeclaredMethods {
                 method(jar, "java/util/UUID", "equals", "(Ljava/lang/Object;)Z");
                 method(jar, "java/util/UUID", "hashCode", "()I");
                 method(jar, "android/animation/AnimatorSet", "cancel", "()V");
+                String l2cap = "android/net/L2capNetworkSpecifier";
+                if (jar.getEntry(l2cap + ".class") != null) {
+                    method(jar, l2cap, "canBeSatisfiedBy", "(Landroid/net/NetworkSpecifier;)Z");
+                    method(jar, l2cap, "redact", "()Landroid/net/NetworkSpecifier;");
+                }
 
                 // Kotlin uses these annotations to generate null checks in listener lambdas.
                 var listener = method(jar, "android/view/View$OnApplyWindowInsetsListener",

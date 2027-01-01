@@ -20,6 +20,7 @@ make verify PLATFORM_VERSION=36
 
 | Platform version | Android source tag | Release configuration | Extension level | AOSStudio package revision | Platform lock |
 | --- | --- | --- | --- | --- | --- |
+| `35` | `android-15.0.0_r1` | `ap3a` | 13 | 1 | [35](../locks/35.json) |
 | `36` | `android-16.0.0_r1` | `bp2a` | 17 | 1 | [36](../locks/36.json) |
 | `36.1` | `android-16.0.0_r4` | `bp4a` | 20 | 1 | [36.1](../locks/36.1.json) |
 | `37.0` | `android-17.0.0_r1` | `cp2a` | 22 | 1 | [37.0](../locks/37.0.json) |
@@ -30,7 +31,7 @@ Each build reads [common.json](../locks/common.json) and the selected platform l
 
 `make fetch` verifies each download and caches shared files in `out/inputs/` and platform files in `out/inputs/<version>/`. Keep the cache, build directory and packages on a disk-backed volume. A new build replaces `out/build/` and retains other versions in `out/dist/`. The manifest commit's timestamp fixes JAR entry times. Soong's ZIP tools normalize ZIP timestamps.
 
-The build checks AOSP Java stub sources against the frozen public and System signatures. A matching source snapshot preserves declaration owners, annotations and package documentation. If the snapshot differs from the final API, Metalava generates the public stubs from the frozen signatures and recovered public and protected overrides. For example, clients can call `WifiNetworkSpecifier.redact()` with the public SDK, while `NetworkSpecifier.redact()` requires the System stubs. See [source selection](provenance.md).
+The build checks AOSP Java stub sources against the frozen public and System signatures. A matching source snapshot preserves declaration owners, annotations and package documentation. If a preview differs from the final API, Metalava generates the public stubs from the frozen signatures and recovered public and protected overrides. For example, clients can call `WifiNetworkSpecifier.redact()` with the public SDK, while `NetworkSpecifier.redact()` requires the System stubs. See [source selection](provenance.md).
 
 Metalava preserves nullability annotations in the generated stubs. Kotlin uses them when checking calls and generating argument checks for callbacks. The `java.*` and `org.json` APIs use `RecentlyNonNull` and `RecentlyNullable` to keep the platform SDK's warning behavior. Verification checks representative return types and parameters in both compiled JARs.
 
@@ -39,7 +40,7 @@ Metalava preserves nullability annotations in the generated stubs. Kotlin uses t
 | `out/dist/aosstudio-sdk-platform-<version>.zip` | SDK Manager package for `platforms;android-<version>`. It contains the public stub JAR and source stubs, framework resources, AIDL declarations, API metadata, and optional libraries. |
 | `out/dist/aosstudio-system-stubs-<version>.jar` | Add this compile-only JAR to projects that require System APIs. It includes the public and System API surfaces and is used by the WebView build. |
 
-Both packages are architecture-independent. Select a version in **Build** on `main` to replace just that version's pair of Nightly assets. Verification compares the public and System class inventories with the selected API signatures, checks the highest `Build.VERSION_CODES_FULL` constant in each JAR, compiles Java against the two classpaths and uses AIDL and AAPT2 from the locked Build Tools release to test a Binder interface and link resources against the framework resource table.
+Both packages are architecture-independent. Select a version in **Build** on `main` to replace just that version's pair of Nightly assets. Verification compares the public and System class inventories with the selected API signatures and any locked SDK source inventory, checks the highest released API constant in each JAR using `Build.VERSION_CODES_FULL` when available and `Build.VERSION_CODES` otherwise, compiles Java against the two classpaths and uses AIDL and AAPT2 from the locked Build Tools release to test a Binder interface and link resources against the framework resource table.
 
 Select the same version in **Release** on `main` to publish the Nightly platform ZIP and System stubs JAR together under `v<version>-<build_revision>` without rebuilding. Start `build_revision` at `1` and increase it for changed contents. The SDK package revision (`Pkg.Revision`) comes from the platform lock and orders updates to a package within the AOSStudio SDK. It is independent of the source tag, extension level and release tag.
 

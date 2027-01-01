@@ -1,0 +1,7 @@
+android.app.contextualsearch.flags.enable_service:READ_ONLY=true
+android.content.pm.quarantined_enabled:READ_ONLY=false
+android.net.platform.flags.register_nsd_offload_engine:READ_ONLY=false
+android.permission.flags.sensitive_notification_app_protection:READ_ONLY=true
+android.provider.user_keys:READ_ONLY=true
+com.android.internal.camera.flags.camera_hsum_permission:READ_ONLY=true
+com.android.window.flags.screen_recording_callbacks:READ_ONLY=true

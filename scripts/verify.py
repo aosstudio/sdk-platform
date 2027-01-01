@@ -1,5 +1,6 @@
 """Verify the released SDK layout and compile against both API surfaces."""
 
+from hashlib import sha256
 import os
 from pathlib import Path
 import subprocess
@@ -30,7 +31,8 @@ def verify_layout(platform: Path, system: Path, lock: Lock) -> None:
     for filename in ("public.txt", "system.txt", "metalava-annotations.tar.gz"):
         fetch(filename, lock["files"][filename])
     public = signature_classes(cached("public.txt"))
-    combined = public | signature_classes(cached("system.txt"))
+    system_delta = signature_classes(cached("system.txt"))
+    stub_sources = lock["files"]["aosp-public-stub-sources.jar"]
     annotations = set(SDK_ANNOTATIONS)
     with tarfile.open(cached("metalava-annotations.tar.gz")) as sources:
         if "android/annotation/RequiresFlag.java" in sources.getnames():
@@ -60,8 +62,17 @@ def verify_layout(platform: Path, system: Path, lock: Lock) -> None:
             assert classes, path
             if path.name == "android.jar":
                 assert "resources.arsc" in archive.namelist()
-                assert classes == public | annotations, classes ^ (public | annotations)
+                if stub_sources["role"] == "public-api-sources":
+                    assert public | annotations <= classes
+                    public = classes - annotations
+                    inventory = "\n".join(sorted(public)).encode()
+                    digest = sha256(inventory).hexdigest()
+                    assert digest == stub_sources["classes_sha256"], digest
+                else:
+                    expected = public | annotations
+                    assert classes == expected, classes ^ expected
             elif path == system:
+                combined = public | system_delta
                 assert classes == combined, classes ^ combined
             elif path.name == "core-for-system-modules.jar":
                 assert classes == core, classes ^ core
@@ -73,7 +84,8 @@ def verify_layout(platform: Path, system: Path, lock: Lock) -> None:
     build = (platform / "build.prop").read_text().splitlines()
     major, _, minor = version.partition(".")
     assert f"ro.build.version.sdk={major}" in build
-    assert f"ro.build.version.sdk_full={major}.{minor or '0'}" in build
+    if "android/os/Build$VERSION_CODES_FULL.class" in public or minor:
+        assert f"ro.build.version.sdk_full={major}.{minor or '0'}" in build
     assert "AndroidVersion.IsBaseSdk=true" in properties
     assert "wear-sdk" not in (platform / "optional/optional.json").read_text()
     assert not (platform / "optional/wear-sdk.jar").exists()
@@ -95,20 +107,26 @@ def verify_compilation(
     javac = jdk / "bin/javac"
     public = platform / "android.jar"
     major, _, minor = version.partition(".")
+    with ZipFile(public) as archive:
+        full = "android/os/Build$VERSION_CODES_FULL.class" in archive.namelist()
+    assert full or not minor
+    expected = int(major) * 100000 + int(minor or "0") if full else int(major)
     for jar in (public, system):
         constants = run(
             jdk / "bin/javap",
             "-classpath",
             jar,
             "-constants",
-            "android.os.Build$VERSION_CODES_FULL",
+            "android.os.Build$VERSION_CODES_FULL"
+            if full
+            else "android.os.Build$VERSION_CODES",
         )
         latest = max(
             int(line.split(" = ")[1].rstrip(";"))
             for line in constants.splitlines()
-            if "public static final int " in line
+            if "public static final int " in line and " CUR_DEVELOPMENT " not in line
         )
-        assert latest == int(major) * 100000 + int(minor or "0"), jar
+        assert latest == expected, jar
         parent = run(
             jdk / "bin/javap", "-classpath", jar, "android.net.NetworkSpecifier"
         )

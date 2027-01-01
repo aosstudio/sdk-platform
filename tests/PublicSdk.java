@@ -9,7 +9,7 @@ import android.test.mock.MockPackageManager;
 
 public final class PublicSdk extends Activity {
     int apiLevel() {
-        return Build.VERSION_CODES.UPSIDE_DOWN_CAKE;
+        return Build.VERSION_CODES.TIRAMISU;
     }
 
     String address(BluetoothDevice device) {

@@ -55,10 +55,22 @@ class CompileStubs {
         var declarations = new StringBuilder();
         var type = (DeclaredType) owner.asType();
         var types = task.getTypes();
-        for (var method : ElementFilter.methodsIn(task.getElements().getAllMembers(owner))) {
+        var methods = ElementFilter.methodsIn(task.getElements().getAllMembers(owner));
+        boolean isInterface = owner.getKind().isInterface();
+        for (var method : methods) {
             if (!method.getModifiers().contains(Modifier.ABSTRACT)) continue;
             var signature = (ExecutableType) types.asMemberOf(type, method);
-            if (implemented(types, type, method, signature)) continue;
+            if (isInterface) {
+                // An interface inheriting both a default and an abstract method
+                // must redeclare the shared signature to disambiguate them.
+                if (methods.stream().noneMatch(other -> other.isDefault()
+                        && other.getSimpleName().equals(method.getSimpleName())
+                        && types.isSubsignature(signature, (ExecutableType) types.asMemberOf(type, other)))) {
+                    continue;
+                }
+            } else if (implemented(types, type, method, signature)) {
+                continue;
+            }
             var parameters = new StringJoiner(", ");
             int index = 0;
             for (var param : method.getParameters()) {
@@ -68,7 +80,8 @@ class CompileStubs {
             declarations.append("@Override ").append(annotations(method))
                     .append(method.getModifiers().contains(Modifier.PUBLIC) ? "public " : "protected ")
                     .append(signature.getReturnType()).append(' ').append(method.getSimpleName())
-                    .append('(').append(parameters).append(") { throw new RuntimeException(\"Stub!\"); }\n");
+                    .append('(').append(parameters)
+                    .append(isInterface ? ");\n" : ") { throw new RuntimeException(\"Stub!\"); }\n");
         }
         return declarations.toString();
     }
@@ -95,7 +108,8 @@ class CompileStubs {
                 }
                 return;
             }
-            if (errors.stream().anyMatch(d -> !d.getCode().equals("compiler.err.does.not.override.abstract"))) {
+            if (errors.stream().anyMatch(d -> !d.getCode().equals("compiler.err.does.not.override.abstract")
+                    && !d.getCode().equals("compiler.err.types.incompatible"))) {
                 errors.forEach(System.err::println);
                 throw new IllegalStateException("Invalid stubs");
             }
@@ -103,15 +117,17 @@ class CompileStubs {
             var positions = trees.getSourcePositions();
             for (var unit : units) {
                 var file = unit.getSourceFile();
-                var missing = errors.stream().filter(d -> file.equals(d.getSource()))
-                        .map(Diagnostic::getStartPosition).toList();
+                var missing = errors.stream().filter(d -> file.equals(d.getSource())).toList();
                 if (missing.isEmpty()) continue;
                 var text = new StringBuilder(file.getCharContent(false));
                 var edits = new TreeMap<Integer, String>();
                 new TreePathScanner<Void, Void>() {
                     @Override
                     public Void visitClass(ClassTree node, Void unused) {
-                        if (missing.contains(positions.getStartPosition(unit, node))) {
+                        String code = node.getKind() == ClassTree.Kind.INTERFACE
+                                ? "compiler.err.types.incompatible" : "compiler.err.does.not.override.abstract";
+                        if (missing.stream().anyMatch(d -> d.getCode().equals(code)
+                                && d.getStartPosition() == positions.getStartPosition(unit, node))) {
                             var owner = (TypeElement) trees.getElement(getCurrentPath());
                             int end = Math.toIntExact(positions.getEndPosition(unit, node));
                             edits.put(end - 1, implementations(task, owner));

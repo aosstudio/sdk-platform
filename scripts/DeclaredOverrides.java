@@ -77,12 +77,19 @@ class DeclaredOverrides {
         Map<String, ApiClass> api = readApi(Path.of(args[0]));
         Map<String, ApiClass> combined = readApi(Path.of(args[4]));
         var snapshot = readApi(Path.of(args[5]));
+        boolean released = args[7].equals("public-api-sources");
         boolean compatible = api.keySet().equals(snapshot.keySet()) && api.entrySet().stream()
                 .allMatch(item -> matches(item.getValue(), snapshot.get(item.getKey()), combined));
         Files.writeString(Path.of(args[6]), Boolean.toString(compatible));
         // Keep public owners and inheritance edges while resolving overrides of
         // System-only parent methods. Exclude System-only declarations on the owner.
-        api.forEach((name, type) -> type.methods().putAll(combined.get(name).methods()));
+        var extended = new HashSet<String>();
+        api.forEach((name, type) -> {
+            var system = combined.get(name);
+            // Unchanged classes already come directly from the released snapshot.
+            if (released && !type.equals(system)) extended.add(name);
+            type.methods().putAll(system.methods());
+        });
         var restored = new TreeMap<String, String>();
         var compiler = ToolProvider.getSystemJavaCompiler();
         // The snapshot has documentation annotations and release-specific APIs outside our scope.
@@ -112,7 +119,7 @@ class DeclaredOverrides {
                         }
                         String name = internalName(task.getElements(), owner);
                         ApiClass type = api.get(name);
-                        if (type == null || !type.sameDeclaration(snapshot.get(name))) {
+                        if (type == null) {
                             return null;
                         }
                         String descriptor = descriptor(task, method);
@@ -120,8 +127,16 @@ class DeclaredOverrides {
                             return null;
                         }
                         var member = new Method(method.getSimpleName().toString(), descriptor);
-                        if (type.methods().containsKey(member)
-                                || !isInherited(api, type, member, new HashSet<>())) {
+                        if (type.methods().containsKey(member)) {
+                            return null;
+                        }
+                        var sourceType = snapshot.get(name);
+                        if (isInherited(api, type, member, new HashSet<>())) {
+                            if (!type.sameDeclaration(sourceType)) return null;
+                        } else if (!extended.contains(name) || sourceType == null
+                                || !sourceType.methods().containsKey(member)) {
+                            // A released public method may be absent from the entire
+                            // signature hierarchy. Keep it when adding System APIs.
                             return null;
                         }
                         var positions = trees.getSourcePositions();

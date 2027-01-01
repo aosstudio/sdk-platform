@@ -386,6 +386,12 @@ def build_core(lock: Lock, public: Path, output: Path) -> None:
         if name in lock["files"]
     ]
     javac("lambda", [*sources, *annotations], lambda_classes, [public])
+    # Follow libcore's include_srcs for modules packaged with their Java sources.
+    for source in annotations:
+        if member := lock["files"][source.name].get("core_source"):
+            target = lambda_classes / member
+            target.parent.mkdir(parents=True, exist_ok=True)
+            copyfile(source, target)
     for source in sources:
         target = lambda_classes / "ojluni/src/lambda" / source.relative_to(lambda_root)
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -558,6 +564,12 @@ def platform_data(lock: Lock, platform: Path, api: Path) -> None:
     properties = re.sub(
         r"(?m)^Pkg\.Revision=\d+$", f"Pkg.Revision={lock['revision']}", properties
     )
+    # Older AOSP templates omit the base platform fields used by the SDK feed.
+    if "AndroidVersion.ExtensionLevel=" not in properties:
+        properties = properties.rstrip("\n") + (
+            f"\nAndroidVersion.ExtensionLevel={lock['extension_level']}\n"
+            "AndroidVersion.IsBaseSdk=true\n"
+        )
     (platform / "source.properties").write_text(properties)
     for folder in (
         platform,

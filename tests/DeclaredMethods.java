@@ -35,7 +35,8 @@ class DeclaredMethods {
     }
 
     public static void main(String[] args) throws Exception {
-        for (String path : args) {
+        int api = Integer.parseInt(args[0]);
+        for (String path : List.of(args).subList(1, args.length)) {
             try (ZipFile jar = new ZipFile(path)) {
                 var annotation = jar.getEntry("android/annotation/NonNull.class");
                 if (annotation != null) {
@@ -50,6 +51,10 @@ class DeclaredMethods {
                 method(jar, "java/util/UUID", "equals", "(Ljava/lang/Object;)Z");
                 method(jar, "java/util/UUID", "hashCode", "()I");
                 method(jar, "android/animation/AnimatorSet", "cancel", "()V");
+                if (api >= 33) {
+                    method(jar, "android/net/EthernetNetworkSpecifier", "canBeSatisfiedBy",
+                            "(Landroid/net/NetworkSpecifier;)Z");
+                }
                 String l2cap = "android/net/L2capNetworkSpecifier";
                 if (jar.getEntry(l2cap + ".class") != null) {
                     method(jar, l2cap, "canBeSatisfiedBy", "(Landroid/net/NetworkSpecifier;)Z");
@@ -61,11 +66,17 @@ class DeclaredMethods {
                         "onApplyWindowInsets",
                         "(Landroid/view/View;Landroid/view/WindowInsets;)Landroid/view/WindowInsets;");
                 String nonNull = "Landroid/annotation/NonNull;";
-                require(listener.invisibleAnnotations, nonNull, path + " onApplyWindowInsets");
-                var params = listener.invisibleParameterAnnotations;
-                for (int i = 0; i < 2; i++) {
-                    require(params == null ? null : params[i], nonNull,
-                            path + " onApplyWindowInsets parameter " + i);
+                // API 33 added non-null annotations to the return value and both parameters.
+                if (api >= 33) {
+                    require(listener.invisibleAnnotations, nonNull, path + " onApplyWindowInsets");
+                    var params = listener.invisibleParameterAnnotations;
+                    for (int i = 0; i < 2; i++) {
+                        require(params == null ? null : params[i], nonNull,
+                                path + " onApplyWindowInsets parameter " + i);
+                    }
+                } else if (listener.invisibleAnnotations != null
+                        || listener.invisibleParameterAnnotations != null) {
+                    throw new AssertionError(path + " unexpected onApplyWindowInsets annotations");
                 }
                 var controller = method(jar, "android/view/View", "getWindowInsetsController",
                         "()Landroid/view/WindowInsetsController;");

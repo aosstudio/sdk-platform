@@ -23,6 +23,7 @@ class Input(TypedDict):
     sha256: str
     license: str
     role: str
+    core_source: NotRequired[str]
     classes_sha256: NotRequired[str]
     format: NotRequired[Literal["gitiles-tree", "gitiles-text"]]
 

@@ -94,6 +94,11 @@ def verify_layout(platform: Path, system: Path, lock: Lock) -> None:
                 assert classes == combined, classes ^ combined
             elif path.name == "core-for-system-modules.jar":
                 assert classes == core, classes ^ core
+                for spec in lock["files"].values():
+                    if member := spec.get("core_source"):
+                        assert (
+                            sha256(archive.read(member)).hexdigest() == spec["sha256"]
+                        )
 
     properties = (platform / "source.properties").read_text().splitlines()
     assert f"AndroidVersion.ApiLevel={version}" in properties
@@ -251,6 +256,7 @@ def main() -> None:
             "--class-path",
             os.pathsep.join(str(cached(name)) for name in asm),
             TESTS / "DeclaredMethods.java",
+            version.partition(".")[0],
             platform / "android.jar",
             system,
         )

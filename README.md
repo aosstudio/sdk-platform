@@ -1,6 +1,6 @@
 # AOSStudio SDK Platform
 
-AOSStudio SDK Platform provides the public APIs and framework resources for compiling apps against Android™ 14 through 17. Install the package that matches the project's compile SDK. The packages can coexist in one SDK root.
+AOSStudio SDK Platform provides the public APIs and framework resources for compiling apps against Android™ 13 through 17. Install the package that matches the project's compile SDK. The packages can coexist in one SDK root.
 
 | Compile SDK | SDK package |
 | --- | --- |
@@ -11,6 +11,7 @@ AOSStudio SDK Platform provides the public APIs and framework resources for comp
 | 36 | `platforms;android-36` |
 | 35 | `platforms;android-35` |
 | 34 | `platforms;android-34` |
+| 33 | `platforms;android-33` |
 
 For a manual installation, extract the matching platform ZIP under the SDK's `platforms/` directory. For example, the 37.2 package provides `platforms/android-37.2/android.jar`. Projects that need System APIs, such as WebView, can use the separate matching System stubs JAR as a compile-only dependency.
 

@@ -34,6 +34,7 @@ class Inputs(TypedDict):
 
 class Lock(Inputs):
     version: str
+    generated_notices: NotRequired[dict[str, str]]
     revision: int
     source_epoch: int
     android_version: str

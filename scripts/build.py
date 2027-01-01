@@ -78,13 +78,30 @@ def extract(source: Path, destination: Path) -> None:
 
 
 def stage(lock: Lock) -> None:
+    notices = WORK / "NOTICES"
+    texts = {}
     for name, spec in lock["files"].items():
         if spec["role"] == "source":
             extract(cached(name), SOURCES / name.removesuffix(".tar.gz"))
+        elif spec["role"] == "stub-notice":
+            notices.mkdir(exist_ok=True)
+            copyfile(cached(name), notices / name)
+        elif spec["role"] == "notice-text":
+            texts[name] = cached(name).read_text()
         elif spec["role"] == "tool" and name.startswith("aosstudio-jdk-"):
             extract(cached(name), JDK)
         elif spec["role"] == "tool":
             extract(cached(name), TOOLS)
+
+    for name in lock.get("generated_notices", {}):
+        # Soong's gen_notice groups each license text under its module attributions.
+        texts["libcore-LICENSE"] = cached("libcore-LICENSE").read_text()
+        template = snapshot(lock, name + ".in").read_text()
+        notices.mkdir(exist_ok=True)
+        (notices / name).write_text(template.format_map(texts))
+    if notices.is_dir():
+        archive = WORK / "notices-for-stubs.jar"
+        run(tool("soong_zip"), "-o", archive, "-C", WORK, "-D", notices)
 
 
 def jar(output: Path, content: Path) -> None:
@@ -317,6 +334,8 @@ def build_framework(lock: Lock) -> Path:
         apk,
         "--manifest",
         framework / "AndroidManifest.xml",
+        "-A",
+        framework / "assets",
         "--private-symbols",
         "com.android.internal",
         "--no-auto-version",
@@ -343,6 +362,13 @@ def snapshot(lock: Lock, name: str) -> Path:
     return ROOT / file
 
 
+def merge_stub_jar(output: Path, *parts: Path) -> None:
+    archive = WORK / "notices-for-stubs.jar"
+    if archive.exists():
+        parts = (*parts, archive)
+    run(tool("merge_zips"), "-j", "-D", output, *parts)
+
+
 def build_core(lock: Lock, public: Path, output: Path) -> None:
     print("Building core system-module stubs", flush=True)
     lambda_root = SOURCES / "libcore-lambda"
@@ -351,8 +377,13 @@ def build_core(lock: Lock, public: Path, output: Path) -> None:
         for member in snapshot(lock, "lambda-sources.txt").read_text().splitlines()
     ]
     lambda_classes = WORK / "classes/lambda"
-    # QPR2 compiles libcore's @Hide annotation, then removes it with JarJar.
-    annotations = [cached("Hide.java")] if "Hide.java" in lock["files"] else []
+    # Some libcore releases provide @Generated separately from the public API.
+    # JarJar removes @Hide when it is only needed to compile the stubs.
+    annotations = [
+        cached(name)
+        for name in ("Generated.java", "Hide.java")
+        if name in lock["files"]
+    ]
     javac("lambda", [*sources, *annotations], lambda_classes, [public])
     for source in sources:
         target = lambda_classes / "ojluni/src/lambda" / source.relative_to(lambda_root)
@@ -408,7 +439,7 @@ def build_core(lock: Lock, public: Path, output: Path) -> None:
             )
             info.compress_type = ZIP_DEFLATED
             archive.writestr(info, public_jar.read(name))
-    run(tool("merge_zips"), "-j", "-D", output, core, mapped_lambda)
+    merge_stub_jar(output, core, mapped_lambda)
 
 
 def assemble_public_jar(public: Path, resources: Path, output: Path) -> None:
@@ -430,7 +461,7 @@ def assemble_public_jar(public: Path, resources: Path, output: Path) -> None:
         annotations,
         *exported,
     )
-    run(tool("merge_zips"), "-j", "-D", output, public, resources, annotations)
+    merge_stub_jar(output, public, resources, annotations)
 
 
 def optional_libraries(platform: Path, public: Path) -> None:

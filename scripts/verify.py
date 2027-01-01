@@ -39,6 +39,14 @@ def verify_layout(platform: Path, system: Path, lock: Lock) -> None:
             if f"android/annotation/{name}.java" in sources.getnames():
                 annotations.add(f"android/annotation/{name}.class")
     core = set(snapshot(lock, "core-classes.txt").read_text().splitlines())
+    notices = {
+        name: spec["sha256"]
+        for name, spec in lock["files"].items()
+        if spec["role"] == "stub-notice"
+    }
+    notices.update(lock.get("generated_notices", {}))
+    if "Generated.java" in lock["files"]:
+        core.add("javax/annotation/processing/Generated.class")
     for lambda_source in snapshot(lock, "lambda-sources.txt").read_text().splitlines():
         name = lambda_source.removeprefix("java/").removesuffix(".java")
         if name == "java/lang/EnumDesc":
@@ -61,8 +69,16 @@ def verify_layout(platform: Path, system: Path, lock: Lock) -> None:
             assert archive.testzip() is None, path
             classes = {n for n in archive.namelist() if n.endswith(".class")}
             assert classes, path
+            if path.name in {"android.jar", "core-for-system-modules.jar"}:
+                for name, digest in notices.items():
+                    notice = archive.read(f"NOTICES/{name}")
+                    assert sha256(notice).hexdigest() == digest, (path, name)
             if path.name == "android.jar":
                 assert "resources.arsc" in archive.namelist()
+                assert any(
+                    n.startswith("assets/") and not n.endswith("/")
+                    for n in archive.namelist()
+                ), path
                 if stub_sources["role"] == "public-api-sources":
                     assert public | annotations <= classes
                     public = classes - annotations

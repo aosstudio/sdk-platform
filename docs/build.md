@@ -22,6 +22,7 @@ make verify PLATFORM_VERSION=36
 | --- | --- | --- | --- | --- | --- |
 | `36` | `android-16.0.0_r1` | `bp2a` | 17 | 1 | [36](../locks/36.json) |
 | `37.0` | `android-17.0.0_r1` | `cp2a` | 22 | 1 | [37.0](../locks/37.0.json) |
+| `37.1` | `android-17.0.0_r2` ([QPR1 inputs](provenance.md#android-17-qpr1)) | `cp3a` | 23 | 1 | [37.1](../locks/37.1.json) |
 | `37.2` | `android-17.0.0_r2` | `cp4a` | 24 | 1 | [37.2](../locks/37.2.json) |
 
 Each build reads [common.json](../locks/common.json) and the selected platform lock. The common lock pins the JDK, AOSP Host Tools, Build Tools and sources shared by all versions. Each platform lock pins its own source revision, API data and remaining dependencies.

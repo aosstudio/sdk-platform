@@ -8,7 +8,7 @@ import android.test.mock.MockPackageManager;
 
 public final class PublicSdk extends Activity {
     int apiLevel() {
-        return Build.VERSION_CODES.S_V2;
+        return Build.VERSION_CODES.S;
     }
 
     String address(BluetoothDevice device) {

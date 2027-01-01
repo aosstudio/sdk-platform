@@ -12,6 +12,7 @@ on:
           - '37.2'
           - '37.1'
           - '37.0'
+          - '36.1'
           - '36'
 
 permissions:
@@ -36,7 +37,7 @@ jobs:
       - name: Install system tools
         run: |
           apt-get update
-          apt-get install --yes --no-install-recommends ca-certificates curl git make patch python3 unzip util-linux
+          apt-get install --yes --no-install-recommends ca-certificates curl git make python3 unzip util-linux
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

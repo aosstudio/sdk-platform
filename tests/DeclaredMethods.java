@@ -37,6 +37,14 @@ class DeclaredMethods {
     public static void main(String[] args) throws Exception {
         for (String path : args) {
             try (ZipFile jar = new ZipFile(path)) {
+                var annotation = jar.getEntry("android/annotation/NonNull.class");
+                if (annotation != null) {
+                    try (var stream = jar.getInputStream(annotation)) {
+                        if ((new ClassReader(stream).getAccess() & Opcodes.ACC_PUBLIC) != 0) {
+                            throw new AssertionError("Stub-only NonNull exposed as a public API");
+                        }
+                    }
+                }
                 // JNI Zero looks for methods declared on the requested owner.
                 method(jar, "java/util/UUID", "toString", "()Ljava/lang/String;");
                 method(jar, "java/util/UUID", "equals", "(Ljava/lang/Object;)Z");

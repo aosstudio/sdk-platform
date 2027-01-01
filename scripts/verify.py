@@ -3,11 +3,12 @@
 import os
 from pathlib import Path
 import subprocess
+import tarfile
 from tempfile import TemporaryDirectory
 from xml.etree import ElementTree
 from zipfile import ZipFile
 
-from build import SDK_ANNOTATIONS, extract
+from build import SDK_ANNOTATIONS, extract, signature_classes, snapshot
 from inputs import OUT, ROOT, Lock, cached, fetch, read_lock
 
 TESTS = ROOT / "tests"
@@ -26,43 +27,44 @@ def run(*command: Path | str, expected: int = 0) -> str:
 
 def verify_layout(platform: Path, system: Path, lock: Lock) -> None:
     version = lock["version"]
-    # Counts from the public and combined signatures, including SDK annotations
-    # in android.jar and the libcore lambda classes in the system module.
-    public_count, core_count, system_count = {
-        "36": (6227, 1725, 7912),
-        "37.0": (6440, 1764, 8490),
-        "37.1": (6457, 1764, 8509),
-        "37.2": (6536, 1764, 8743),
-    }[version]
-    for name, count in (
-        ("android.jar", public_count),
-        ("core-for-system-modules.jar", core_count),
-        ("optional/android.car.jar", 0),
-        ("optional/org.apache.http.legacy.jar", 0),
-        ("optional/android.test.base.jar", 0),
-        ("optional/android.test.mock.jar", 0),
-        ("optional/android.test.runner.jar", 0),
-        ("uiautomator.jar", 0),
+    for filename in ("public.txt", "system.txt", "metalava-annotations.tar.gz"):
+        fetch(filename, lock["files"][filename])
+    public = signature_classes(cached("public.txt"))
+    combined = public | signature_classes(cached("system.txt"))
+    annotations = set(SDK_ANNOTATIONS)
+    with tarfile.open(cached("metalava-annotations.tar.gz")) as sources:
+        if "android/annotation/RequiresFlag.java" in sources.getnames():
+            annotations.add("android/annotation/RequiresFlag.class")
+    core = set(snapshot(lock, "core-classes.txt").read_text().splitlines())
+    for lambda_source in snapshot(lock, "lambda-sources.txt").read_text().splitlines():
+        name = lambda_source.removeprefix("java/").removesuffix(".java")
+        if name == "java/lang/EnumDesc":
+            name = "java/lang/Enum$EnumDesc"
+        core.add(name + ".class")
+        if name == "java/lang/constant/DirectMethodHandleDesc":
+            core.add(name + "$Kind.class")
+    for path in (
+        platform / "android.jar",
+        platform / "core-for-system-modules.jar",
+        system,
+        platform / "optional/android.car.jar",
+        platform / "optional/org.apache.http.legacy.jar",
+        platform / "optional/android.test.base.jar",
+        platform / "optional/android.test.mock.jar",
+        platform / "optional/android.test.runner.jar",
+        platform / "uiautomator.jar",
     ):
-        with ZipFile(platform / name) as archive:
-            assert archive.testzip() is None, name
-            classes = [
-                entry for entry in archive.namelist() if entry.endswith(".class")
-            ]
-            assert len(classes) == count if count else classes, name
-            if name == "android.jar":
+        with ZipFile(path) as archive:
+            assert archive.testzip() is None, path
+            classes = {n for n in archive.namelist() if n.endswith(".class")}
+            assert classes, path
+            if path.name == "android.jar":
                 assert "resources.arsc" in archive.namelist()
-                assert set(SDK_ANNOTATIONS) <= set(classes)
-            if name == "core-for-system-modules.jar":
-                if version != "36":
-                    assert "java/lang/Enum$EnumDesc.class" in classes
-                assert "java/lang/invoke/StringConcatFactory.class" in classes
-    with ZipFile(system) as archive:
-        assert archive.testzip() is None
-        assert (
-            len([name for name in archive.namelist() if name.endswith(".class")])
-            == system_count
-        )
+                assert classes == public | annotations, classes ^ (public | annotations)
+            elif path == system:
+                assert classes == combined, classes ^ combined
+            elif path.name == "core-for-system-modules.jar":
+                assert classes == core, classes ^ core
 
     properties = (platform / "source.properties").read_text().splitlines()
     assert f"AndroidVersion.ApiLevel={version}" in properties
@@ -122,7 +124,15 @@ def verify_compilation(
         "-d",
         str(work),
     ]
-    run(javac, *args, "-bootclasspath", public, TESTS / "PublicSdk.java")
+    run(
+        javac,
+        *args,
+        "-bootclasspath",
+        public,
+        "-classpath",
+        platform / "optional/android.test.mock.jar",
+        TESTS / "PublicSdk.java",
+    )
     run(javac, *args, "-bootclasspath", system, TESTS / "SystemSdk.java")
     run(javac, *args, "-bootclasspath", public, TESTS / "SystemSdk.java", expected=1)
 

@@ -1,7 +1,5 @@
 {
-  "snapshots": {
-    "patches/aosp-17-platform-without-wear.patch": "1b1c5a1bcadeeaa98afe27f032147b3c4bcee8ae3358b24e18d19171034a73ad"
-  },
+  "snapshots": {},
   "files": {
     "apache-http-NOTICE": {
       "url": "https://android.googlesource.com/platform/external/apache-http/+/bc93e03486b05decf4ebd030563a9d0b23999a0d/NOTICE?format=TEXT",
@@ -9,13 +7,6 @@
       "license": "Apache-2.0",
       "format": "gitiles-text",
       "role": "metadata"
-    },
-    "development-build.tar.gz": {
-      "url": "https://android.googlesource.com/platform/development/+archive/4dafd114fab3c3d9543a5aff0ad097f479915176/build.tar.gz",
-      "sha256": "d5da19709c7e7af7763b9fe14cfc13eef1b427380a61689f6a4bf38579f258fb",
-      "license": "Apache-2.0",
-      "format": "gitiles-tree",
-      "role": "source"
     },
     "development-skins.tar.gz": {
       "url": "https://android.googlesource.com/platform/development/+archive/4dafd114fab3c3d9543a5aff0ad097f479915176/tools/emulator/skins.tar.gz",
@@ -120,6 +111,13 @@
       "sha256": "090fb3f50baeefcc0b3b2d88216c65bc669533d18c027b4015fdcbd23675308e",
       "license": "Apache-2.0 and bundled upstream notices",
       "role": "verification"
+    },
+    "optional.json": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0",
+      "role": "metadata",
+      "sha256": "2844c126cb427f0aa44d9140601619cce31f4b0d9f97284cc92213cb746ca8b9",
+      "url": "https://android.googlesource.com/platform/development/+/4dafd114fab3c3d9543a5aff0ad097f479915176/build/optional.json?format=TEXT"
     }
   }
 }

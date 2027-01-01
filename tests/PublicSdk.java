@@ -6,6 +6,7 @@ import android.net.NetworkSpecifier;
 import android.net.wifi.WifiNetworkSpecifier;
 import android.net.wifi.aware.WifiAwareNetworkSpecifier;
 import android.os.Build;
+import android.test.mock.MockPackageManager;
 
 public final class PublicSdk extends Activity {
     int apiLevel() {
@@ -14,6 +15,11 @@ public final class PublicSdk extends Activity {
 
     String address(BluetoothDevice device) {
         return device.getAddress();
+    }
+
+    // This published mock API is hidden in the implementation source.
+    boolean setCookie(MockPackageManager manager, byte[] cookie) {
+        return manager.setInstantAppCookie(cookie);
     }
 
     // The superclass exposes these methods only to System API clients.

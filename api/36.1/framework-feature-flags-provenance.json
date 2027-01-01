@@ -1,0 +1,16 @@
+{
+  "flags_sha256": "f30898375e59e4fb262a4cd4b8f6b2855433fdce59eef7a84bc267efc7e269b4",
+  "manifest_flags": 70,
+  "release_commit": "0998133091794b56253fd6bd5c33ed0e0e5bd9de",
+  "release_config": "bp4a",
+  "resource_flags": 2,
+  "selected_value_sets": [
+    "ap3a",
+    "ap4a",
+    "bp1a",
+    "bp2a",
+    "bp3a",
+    "bp4a",
+    "userdebug"
+  ]
+}

@@ -9,16 +9,15 @@ import android.test.mock.MockPackageManager;
 
 public final class PublicSdk extends Activity {
     int apiLevel() {
-        return Build.VERSION_CODES.VANILLA_ICE_CREAM;
+        return Build.VERSION_CODES.UPSIDE_DOWN_CAKE;
     }
 
     String address(BluetoothDevice device) {
         return device.getAddress();
     }
 
-    // This published mock API is hidden in the implementation source.
-    boolean setCookie(MockPackageManager manager, byte[] cookie) {
-        return manager.setInstantAppCookie(cookie);
+    void updateCookie(MockPackageManager manager, byte[] cookie) {
+        manager.updateInstantAppCookie(cookie);
     }
 
     // The superclass exposes these methods only to System API clients.

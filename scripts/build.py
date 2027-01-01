@@ -43,7 +43,6 @@ COMMANDS = {
 ANNOTATIONS = WORK / "stub-annotations.jar"
 STUB_LICENSES = ("icu-LICENSE", "libcore-LICENSE")
 SDK_ANNOTATIONS: tuple[str, ...] = (
-    "android/annotation/FlaggedApi.class",
     "android/annotation/NonNull.class",
     "android/annotation/Nullable.class",
     "androidx/annotation/RecentlyNonNull.class",
@@ -102,22 +101,11 @@ def jar(output: Path, content: Path) -> None:
     )
 
 
-def javac(
-    name: str,
-    files: Iterable[Path],
-    classes: Path,
-    classpath: Sequence[Path],
-    *,
-    source_level: str = "8",
-) -> None:
+def javac_options(
+    classes: Path, classpath: Sequence[Path], source_level: str = "8"
+) -> list[Path | str]:
     classes.mkdir(parents=True, exist_ok=True)
-    argfile = WORK / f"{name}.args"
-    argfile.write_text(
-        "".join(f'"{source}"\n' for source in sorted(files)), encoding="utf-8"
-    )
-    run(
-        JDK / "bin/javac",
-        "-J-Xmx3g",
+    return [
         "-source",
         source_level,
         "-target",
@@ -130,6 +118,25 @@ def javac(
         os.pathsep.join(map(str, classpath)),
         "-d",
         classes,
+    ]
+
+
+def javac(
+    name: str,
+    files: Iterable[Path],
+    classes: Path,
+    classpath: Sequence[Path],
+    *,
+    source_level: str = "8",
+) -> None:
+    argfile = WORK / f"{name}.args"
+    argfile.write_text(
+        "".join(f'"{source}"\n' for source in sorted(files)), encoding="utf-8"
+    )
+    run(
+        JDK / "bin/javac",
+        "-J-Xmx3g",
+        *javac_options(classes, classpath, source_level),
         f"@{argfile}",
     )
 
@@ -161,12 +168,18 @@ def compile_stubs(
         source,
     )
     classes = WORK / "classes" / name
-    javac(name, source.rglob("*.java"), classes, classpath)
+    run(
+        JDK / "bin/java",
+        "-Xmx3g",
+        ROOT / "scripts/CompileStubs.java",
+        source,
+        *javac_options(classes, classpath),
+    )
     jar(output, classes)
     return source
 
 
-def public_signatures(api: Path) -> tuple[Path, Path]:
+def public_signatures(api: Path, source_role: str) -> tuple[Path, Path]:
     public = api / "public.txt"
     baseline = WORK / "signature-classes.jar"
     compile_stubs("signature", [public], [ANNOTATIONS], baseline)
@@ -209,6 +222,7 @@ def public_signatures(api: Path) -> tuple[Path, Path]:
         combined,
         candidate,
         WORK / "snapshot-matches.txt",
+        source_role,
     )
     methods: dict[str, list[str]] = {}
     for entry in declared_overrides.read_text(encoding="utf-8").splitlines():
@@ -247,14 +261,16 @@ def build_framework(lock: Lock) -> Path:
     remote = WORK / "remote-raw-res"
     apk = WORK / "framework-res.apk"
     aapt2 = tool("aapt2")
-    flags = f"@{snapshot(lock, 'framework-feature-flags.txt')}"
+    flags = []
+    for path in lock["snapshots"]:
+        if Path(path).name == "framework-feature-flags.txt":
+            flags = ["--feature-flags", f"@{ROOT / path}"]
     print("Compiling framework resources", flush=True)
     run(
         aapt2,
         "compile",
         "--legacy",
-        "--feature-flags",
-        flags,
+        *flags,
         "--dir",
         framework / "res",
         "-o",
@@ -314,8 +330,7 @@ def build_framework(lock: Lock) -> Path:
         api,
         "--version-name",
         lock["android_version"],
-        "--feature-flags",
-        flags,
+        *flags,
         resources,
         "-R",
         overlay,
@@ -400,6 +415,8 @@ def assemble_public_jar(public: Path, resources: Path, output: Path) -> None:
     annotations = WORK / "exported-annotations.jar"
     exported = list(SDK_ANNOTATIONS)
     with ZipFile(ANNOTATIONS) as inputs:
+        if "android/annotation/FlaggedApi.class" in inputs.namelist():
+            exported.insert(0, "android/annotation/FlaggedApi.class")
         if "android/annotation/RequiresFlag.class" in inputs.namelist():
             exported.append("android/annotation/RequiresFlag.class")
     run(
@@ -695,11 +712,10 @@ def build(lock: Lock) -> None:
     )
     jar(ANNOTATIONS, annotation_classes)
     public = WORK / "public-classes.jar"
-    signatures = public_signatures(api)
+    source_role = lock["files"]["aosp-public-stub-sources.jar"]["role"]
+    signatures = public_signatures(api, source_role)
     upstream = WORK / "upstream-public-stubs"
-    released = (
-        lock["files"]["aosp-public-stub-sources.jar"]["role"] == "public-api-sources"
-    )
+    released = source_role == "public-api-sources"
     if not released and (WORK / "snapshot-matches.txt").read_text() == "false":
         print("Public API input: frozen signatures", flush=True)
         public_src = compile_stubs("public", signatures, [ANNOTATIONS], public)

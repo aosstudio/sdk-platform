@@ -35,8 +35,9 @@ def verify_layout(platform: Path, system: Path, lock: Lock) -> None:
     stub_sources = lock["files"]["aosp-public-stub-sources.jar"]
     annotations = set(SDK_ANNOTATIONS)
     with tarfile.open(cached("metalava-annotations.tar.gz")) as sources:
-        if "android/annotation/RequiresFlag.java" in sources.getnames():
-            annotations.add("android/annotation/RequiresFlag.class")
+        for name in ("FlaggedApi", "RequiresFlag"):
+            if f"android/annotation/{name}.java" in sources.getnames():
+                annotations.add(f"android/annotation/{name}.class")
     core = set(snapshot(lock, "core-classes.txt").read_text().splitlines())
     for lambda_source in snapshot(lock, "lambda-sources.txt").read_text().splitlines():
         name = lambda_source.removeprefix("java/").removesuffix(".java")
@@ -132,6 +133,15 @@ def verify_compilation(
         )
         for method in ("canBeSatisfiedBy(android.net.NetworkSpecifier)", "redact()"):
             assert (method in parent) == (jar == system), (jar, method)
+    # API 34 lists this method in removed.txt. API 35 restored it in current.txt
+    # even though the implementation still carries @hide.
+    mock = platform / "optional/android.test.mock.jar"
+    methods = run(
+        jdk / "bin/javap", "-classpath", mock, "android.test.mock.MockPackageManager"
+    )
+    assert ("public boolean setInstantAppCookie(byte[]);" in methods) == (
+        int(major) >= 35
+    )
     args = [
         "-source",
         "8",
@@ -148,7 +158,7 @@ def verify_compilation(
         "-bootclasspath",
         public,
         "-classpath",
-        platform / "optional/android.test.mock.jar",
+        mock,
         TESTS / "PublicSdk.java",
     )
     run(javac, *args, "-bootclasspath", system, TESTS / "SystemSdk.java")

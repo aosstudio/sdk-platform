@@ -175,14 +175,25 @@ def public_signatures(api: Path) -> tuple[Path, Path]:
         "system-signature", [public, api / "system.txt"], [ANNOTATIONS], combined
     )
     upstream = WORK / "upstream-public-stubs"
-    with ZipFile(cached("aosp-public-stub-sources.jar")) as archive:
-        archive.extractall(
-            upstream, [n for n in archive.namelist() if n.endswith(".java")]
-        )
     # Javadoc imports may reference System types absent from the public API.
     candidate = WORK / "snapshot.jar"
     classes = WORK / "classes/snapshot"
-    javac("snapshot", upstream.rglob("*.java"), classes, [ANNOTATIONS, combined])
+    with ZipFile(cached("aosp-public-stub-sources.jar")) as archive:
+        sources = []
+        for name in archive.namelist():
+            if not name.endswith(".java"):
+                continue
+            source = Path(archive.extract(name, upstream))
+            # Documentation can import generated aconfig classes outside both APIs.
+            # Omit those imports only from the compilation copy.
+            content = source.read_bytes()
+            cleaned = re.sub(rb"(?m)^import [\w.]+\.flags\.Flags;\r?\n", b"", content)
+            if cleaned != content:
+                source = WORK / "compile-stubs" / source.relative_to(upstream)
+                source.parent.mkdir(parents=True, exist_ok=True)
+                source.write_bytes(cleaned)
+            sources.append(source)
+    javac("snapshot", sources, classes, [ANNOTATIONS, combined])
     jar(candidate, classes)
     declared_overrides = WORK / "declared-overrides.tsv"
     run(
@@ -197,7 +208,7 @@ def public_signatures(api: Path) -> tuple[Path, Path]:
         declared_overrides,
         combined,
         candidate,
-        WORK / "public-input.txt",
+        WORK / "snapshot-matches.txt",
     )
     methods: dict[str, list[str]] = {}
     for entry in declared_overrides.read_text(encoding="utf-8").splitlines():
@@ -319,21 +330,6 @@ def snapshot(lock: Lock, name: str) -> Path:
 
 def build_core(lock: Lock, public: Path, output: Path) -> None:
     print("Building core system-module stubs", flush=True)
-    asm = sorted(
-        cached(name)
-        for name, spec in lock["files"].items()
-        if spec["role"] == "java-dependency"
-    )
-    exclude = {"JarJarMojo.java", "JarJarTask.java", "AntJarProcessor.java"}
-    jarjar_source = [
-        file
-        for module in ("jarjar-java", "jarjar-android")
-        for file in (SOURCES / module).rglob("*.java")
-        if file.name not in exclude
-    ]
-    jarjar = WORK / "classes/jarjar"
-    javac("jarjar", jarjar_source, jarjar, asm, source_level="17")
-    copytree(SOURCES / "jarjar-resources", jarjar, dirs_exist_ok=True)
     lambda_root = SOURCES / "libcore-lambda"
     sources = [
         lambda_root / member
@@ -349,18 +345,35 @@ def build_core(lock: Lock, public: Path, output: Path) -> None:
         copyfile(source, target)
 
     raw_lambda = WORK / "lambda-raw.jar"
-    mapped_lambda = WORK / "lambda.jar"
     jar(raw_lambda, lambda_classes)
-    run(
-        JDK / "bin/java",
-        "-cp",
-        os.pathsep.join(map(str, [jarjar, *asm])),
-        "com.tonicsystems.jarjar.Main",
-        "process",
-        cached("libcore-lambda-rules.txt"),
-        raw_lambda,
-        mapped_lambda,
-    )
+    mapped_lambda = raw_lambda
+    if "libcore-lambda-rules.txt" in lock["files"]:
+        asm = sorted(
+            cached(name)
+            for name, spec in lock["files"].items()
+            if spec["role"] == "java-dependency"
+        )
+        exclude = {"JarJarMojo.java", "JarJarTask.java", "AntJarProcessor.java"}
+        jarjar_source = [
+            file
+            for module in ("jarjar-java", "jarjar-android")
+            for file in (SOURCES / module).rglob("*.java")
+            if file.name not in exclude
+        ]
+        jarjar = WORK / "classes/jarjar"
+        javac("jarjar", jarjar_source, jarjar, asm, source_level="17")
+        copytree(SOURCES / "jarjar-resources", jarjar, dirs_exist_ok=True)
+        mapped_lambda = WORK / "lambda.jar"
+        run(
+            JDK / "bin/java",
+            "-cp",
+            os.pathsep.join(map(str, [jarjar, *asm])),
+            "com.tonicsystems.jarjar.Main",
+            "process",
+            cached("libcore-lambda-rules.txt"),
+            raw_lambda,
+            mapped_lambda,
+        )
     core = WORK / "core-public.jar"
     with (
         ZipFile(public) as public_jar,
@@ -470,7 +483,10 @@ def platform_data(lock: Lock, platform: Path, api: Path) -> None:
         + "\n"
     )
     copyfile(dev / "sdk.properties", platform / "sdk.properties")
-    copytree(SOURCES / "framework-res/res", data / "res")
+    resources = SOURCES / "sdk-res"
+    copytree(
+        resources if resources.is_dir() else SOURCES / "framework-res/res", data / "res"
+    )
     copytree(SOURCES / "binder-headers", optional / "libbinder_ndk_cpp")
     copytree(SOURCES / "development-templates", platform / "templates")
     copytree(
@@ -681,13 +697,18 @@ def build(lock: Lock) -> None:
     public = WORK / "public-classes.jar"
     signatures = public_signatures(api)
     upstream = WORK / "upstream-public-stubs"
-    if (WORK / "public-input.txt").read_text() == "signatures":
+    released = (
+        lock["files"]["aosp-public-stub-sources.jar"]["role"] == "public-api-sources"
+    )
+    if not released and (WORK / "snapshot-matches.txt").read_text() == "false":
+        print("Public API input: frozen signatures", flush=True)
         public_src = compile_stubs("public", signatures, [ANNOTATIONS], public)
         for info in upstream.rglob("package-info.java"):
             target = public_src / info.relative_to(upstream)
             if target.parent.is_dir():
                 copyfile(info, target)
     else:
+        print("Public API input: source snapshot", flush=True)
         public_src = upstream
         copyfile(WORK / "snapshot.jar", public)
     jar(platform / "android-stubs-src.jar", public_src)
@@ -704,8 +725,15 @@ def build(lock: Lock) -> None:
 
     system = WORK / f"aosstudio-system-stubs-{version}.jar"
     compile_stubs("system", [*signatures, api / "system.txt"], [ANNOTATIONS], system)
-    notices = WORK / "system-notices/META-INF"
+    notices = WORK / "system-update/META-INF"
     notices.mkdir(parents=True)
+    if released:
+        # Keep the published Java declarations for types with no System delta.
+        system_types = signature_classes(api / "system.txt")
+        with ZipFile(public) as archive:
+            for name in archive.namelist():
+                if name.endswith(".class") and name not in system_types:
+                    archive.extract(name, notices.parent)
     copyfile(ROOT / "LICENSE", notices / "LICENSE")
     for name in STUB_LICENSES:
         copyfile(cached(name), notices / name)
@@ -719,7 +747,7 @@ def build(lock: Lock) -> None:
         system,
         "-C",
         notices.parent,
-        "META-INF",
+        ".",
     )
 
     package = WORK / f"aosstudio-sdk-platform-{version}.zip"

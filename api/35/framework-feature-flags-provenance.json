@@ -1,0 +1,10 @@
+{
+  "flags_sha256": "bc4635c74b6a6d2aeee3135220b5040cc668a66e761724b2a9924bc4eea9b81e",
+  "manifest_flags": 7,
+  "release_commit": "e1dfb3dc783166aadcf150d67d3d53d68001883a",
+  "release_config": "ap3a",
+  "resource_flags": 0,
+  "selected_value_sets": [
+    "ap3a"
+  ]
+}

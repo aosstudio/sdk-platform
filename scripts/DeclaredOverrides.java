@@ -79,8 +79,7 @@ class DeclaredOverrides {
         var snapshot = readApi(Path.of(args[5]));
         boolean compatible = api.keySet().equals(snapshot.keySet()) && api.entrySet().stream()
                 .allMatch(item -> matches(item.getValue(), snapshot.get(item.getKey()), combined));
-        System.out.println("Public API input: " + (compatible ? "source snapshot" : "frozen signatures"));
-        Files.writeString(Path.of(args[6]), compatible ? "source" : "signatures");
+        Files.writeString(Path.of(args[6]), Boolean.toString(compatible));
         // Keep public owners and inheritance edges while resolving overrides of
         // System-only parent methods. Exclude System-only declarations on the owner.
         api.forEach((name, type) -> type.methods().putAll(combined.get(name).methods()));

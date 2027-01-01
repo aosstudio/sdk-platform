@@ -1,0 +1,25 @@
+{
+  "flags_sha256": "5f86df6ef8579f6fbc58d74e2ec9d04bf04e9e2822b5c1d0e402b94746ab53c5",
+  "manifest_flags": 127,
+  "release_commit": "1dd4bb079b8d31788dded6bb16758b868944e225",
+  "release_config": "cp3a",
+  "resource_flags": 3,
+  "selected_value_sets": [
+    "ap3a",
+    "ap4a",
+    "bp1a",
+    "bp2a",
+    "bp3a",
+    "bp4a",
+    "mainline_2026_01",
+    "mainline_2026_02",
+    "cp1a",
+    "mainline_2026_03",
+    "mainline_2026_04",
+    "cp2a",
+    "mainline_2026_06",
+    "mainline_2026_07",
+    "cp3a",
+    "userdebug"
+  ]
+}

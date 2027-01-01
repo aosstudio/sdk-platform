@@ -31,6 +31,7 @@ def verify_layout(platform: Path, system: Path, lock: Lock) -> None:
     public_count, core_count, system_count = {
         "36": (6227, 1725, 7912),
         "37.0": (6440, 1764, 8490),
+        "37.1": (6457, 1764, 8509),
         "37.2": (6536, 1764, 8743),
     }[version]
     for name, count in (

@@ -1,0 +1,190 @@
+{
+  "version": "37.1",
+  "revision": 1,
+  "source_epoch": 1796150962,
+  "android_version": "17",
+  "extension_level": "23",
+  "manifest": {
+    "repository": "https://android.googlesource.com/platform/manifest",
+    "tag": "android-17.0.0_r2",
+    "commit": "8946a827cad2f74782fc4aa96ce9196e56a40d15",
+    "release_config": "cp3a"
+  },
+  "snapshots": {
+    "api/37.0/core-classes.txt": "da3bba76685248ea56224332179e15c321687e41776d05605c4c62a46b10b325",
+    "api/37.1/framework-feature-flags-provenance.json": "926ea66b0bb1b84a107c33f07033f82dd186d4bb6e3822118e0d9d50081aece9",
+    "api/37.1/framework-feature-flags.txt": "5f86df6ef8579f6fbc58d74e2ec9d04bf04e9e2822b5c1d0e402b94746ab53c5",
+    "api/37.1/metadata/build.prop": "f57ea80b20684ff71eaf612c815765646926130662b8b65b4ad69e63734bd805",
+    "configs/lambda-sources.txt": "4a91d83eef6bd949e821d405fdd6fce9fce535a2ec3886882b2b8926da06f08f"
+  },
+  "files": {
+    "activity_actions.txt": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0, GPL-2.0-only WITH Classpath-exception-2.0, Unicode-3.0, and public domain (API declarations)",
+      "role": "platform-metadata",
+      "sha256": "17beb2708c22b4be2efe58c46f491a0a1cf42e0ef6da286104d55dc202b201eb",
+      "url": "https://android.googlesource.com/platform/prebuilts/fullsdk/platforms/+/4838887d976d442a58dc3d5a01f375ca5e918917/android-37.1/data/activity_actions.txt?format=TEXT"
+    },
+    "android-test-base-api.tar.gz": {
+      "format": "gitiles-tree",
+      "license": "Apache-2.0",
+      "role": "source",
+      "sha256": "b6acaf6c303bc204a49e46b432dd3fcfe00b63e951337f91e3bfcac9aceb06fe",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+archive/94b4c163b7dfe5ce3607f7bb8456f9573f7de57d/test-base/api.tar.gz"
+    },
+    "android-test-mock-api.tar.gz": {
+      "format": "gitiles-tree",
+      "license": "Apache-2.0",
+      "role": "source",
+      "sha256": "60e14f562ee39be514a99072210b6c7ac3257404b1c735398ad116c2b728925b",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+archive/94b4c163b7dfe5ce3607f7bb8456f9573f7de57d/test-mock/api.tar.gz"
+    },
+    "android-test-runner-api.tar.gz": {
+      "format": "gitiles-tree",
+      "license": "Apache-2.0",
+      "role": "source",
+      "sha256": "bffe70fd6c8e8fec66b63ef9a40c226704aa19413810afb44d97a8c09dc47470",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+archive/94b4c163b7dfe5ce3607f7bb8456f9573f7de57d/test-runner/api.tar.gz"
+    },
+    "annotations.zip": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0, GPL-2.0-only WITH Classpath-exception-2.0, Unicode-3.0, and public domain (API declarations)",
+      "role": "platform-metadata",
+      "sha256": "82de4e478e9cea64d8bcac7c186b66ffb96899a109bda266744583bc45be7480",
+      "url": "https://android.googlesource.com/platform/prebuilts/fullsdk/platforms/+/4838887d976d442a58dc3d5a01f375ca5e918917/android-37.1/data/annotations.zip?format=TEXT"
+    },
+    "aosp-public-stub-sources.jar": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0, GPL-2.0-only WITH Classpath-exception-2.0, Unicode-3.0, and public domain (API declarations)",
+      "role": "java-stub-sources",
+      "sha256": "f02551f36e2fbd665724cb2b782459ba5e05c939b2d7cbb6f95c5310317e5fac",
+      "url": "https://android.googlesource.com/platform/prebuilts/fullsdk/platforms/+/4838887d976d442a58dc3d5a01f375ca5e918917/android-37.1/android-stubs-src.jar?format=TEXT"
+    },
+    "apache-http-api.tar.gz": {
+      "format": "gitiles-tree",
+      "license": "Apache-2.0",
+      "role": "source",
+      "sha256": "762c3ded0c9a43cf96d1c986aeb0b540a894112804df249849fdb1656744cd0b",
+      "url": "https://android.googlesource.com/platform/external/apache-http/+archive/bc93e03486b05decf4ebd030563a9d0b23999a0d/api.tar.gz"
+    },
+    "api-versions.xml": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0, GPL-2.0-only WITH Classpath-exception-2.0, Unicode-3.0, and public domain (API declarations)",
+      "role": "api",
+      "sha256": "edb1e527e271dcfb4995a917d7a7282c99670a75485bd1779c777024d4cddaf5",
+      "url": "https://android.googlesource.com/platform/prebuilts/fullsdk/platforms/+/4838887d976d442a58dc3d5a01f375ca5e918917/android-37.1/data/api-versions.xml?format=TEXT"
+    },
+    "binder-headers.tar.gz": {
+      "format": "gitiles-tree",
+      "license": "Apache-2.0",
+      "role": "source",
+      "sha256": "ba3ea7d36fdc3fdae88dd4dcd4e41b6de58b62378f33e3fe05a226e7b545d104",
+      "url": "https://android.googlesource.com/platform/frameworks/native/+archive/ae266dcb706d083868578cfedce381ef44488a07/libs/binder/ndk/include_cpp.tar.gz"
+    },
+    "broadcast_actions.txt": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0, GPL-2.0-only WITH Classpath-exception-2.0, Unicode-3.0, and public domain (API declarations)",
+      "role": "platform-metadata",
+      "sha256": "92ba0b9a4888e6ac60bdb310193985c51c83e7f9f6d825842725f1c09db2328f",
+      "url": "https://android.googlesource.com/platform/prebuilts/fullsdk/platforms/+/4838887d976d442a58dc3d5a01f375ca5e918917/android-37.1/data/broadcast_actions.txt?format=TEXT"
+    },
+    "car-api.tar.gz": {
+      "format": "gitiles-tree",
+      "license": "Apache-2.0",
+      "role": "source",
+      "sha256": "2c939b13a00cd31b487038a3a10ef950d2df898b65886696272bb5b624ecfc79",
+      "url": "https://android.googlesource.com/platform/packages/services/Car/+archive/d7e0c925749920b8857441b9b0243b45f3b6e10f/car-lib/api.tar.gz"
+    },
+    "categories.txt": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0, GPL-2.0-only WITH Classpath-exception-2.0, Unicode-3.0, and public domain (API declarations)",
+      "role": "platform-metadata",
+      "sha256": "61bcde2ba4026250cc5829ea972dff7c1c9cff6c87165418fc57d384f9ca6110",
+      "url": "https://android.googlesource.com/platform/prebuilts/fullsdk/platforms/+/4838887d976d442a58dc3d5a01f375ca5e918917/android-37.1/data/categories.txt?format=TEXT"
+    },
+    "development-sdk.tar.gz": {
+      "format": "gitiles-tree",
+      "license": "Apache-2.0",
+      "role": "source",
+      "sha256": "4e4d47c523140581b76c46537f40cdd3f979c06523326d7d8c355ce70203cc76",
+      "url": "https://android.googlesource.com/platform/development/+archive/372f46291684057a0740d9fb55c9490da27a2cd2/sdk.tar.gz"
+    },
+    "features.txt": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0, GPL-2.0-only WITH Classpath-exception-2.0, Unicode-3.0, and public domain (API declarations)",
+      "role": "platform-metadata",
+      "sha256": "57018ff25bfa41fb6689592733c4fb099ee94c7885736d2dbdb20dae1fb603cd",
+      "url": "https://android.googlesource.com/platform/prebuilts/fullsdk/platforms/+/4838887d976d442a58dc3d5a01f375ca5e918917/android-37.1/data/features.txt?format=TEXT"
+    },
+    "framework-res.tar.gz": {
+      "format": "gitiles-tree",
+      "license": "Apache-2.0",
+      "role": "source",
+      "sha256": "b0db2f63a1bb523199acae03628a51ce501fde2219d0445927114c7df1aa9796",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+archive/21843d0d39092a42b999c7d4c2b6a26d1d2d58b8/core/res.tar.gz"
+    },
+    "framework.aidl": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0, GPL-2.0-only WITH Classpath-exception-2.0, Unicode-3.0, and public domain (API declarations)",
+      "role": "platform-metadata",
+      "sha256": "3af89f29249ad46cde5c7546000d67794767eeb2c36800ed5936346cb82fd27f",
+      "url": "https://android.googlesource.com/platform/prebuilts/fullsdk/platforms/+/4838887d976d442a58dc3d5a01f375ca5e918917/android-37.1/framework.aidl?format=TEXT"
+    },
+    "libcore-lambda-rules.txt": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0",
+      "role": "metadata",
+      "sha256": "3ce511ff500d866d900e2dea74f436ef769b79b1f30f40772a4d36c86ceac053",
+      "url": "https://android.googlesource.com/platform/libcore/+/4ebfb391ee0109d16abe6e2bc965724b940928c5/core-lambda-jarjar-rules.txt?format=TEXT"
+    },
+    "libcore-lambda.tar.gz": {
+      "format": "gitiles-tree",
+      "license": "GPL-2.0-only WITH Classpath-exception-2.0",
+      "role": "source",
+      "sha256": "8e17470c7f62cb3fe3d7f14b6687e7ac02a98d093d946367c1e948306ca37fc9",
+      "url": "https://android.googlesource.com/platform/libcore/+archive/4ebfb391ee0109d16abe6e2bc965724b940928c5/ojluni/src/lambda.tar.gz"
+    },
+    "metalava-annotations.tar.gz": {
+      "format": "gitiles-tree",
+      "license": "Apache-2.0",
+      "role": "source",
+      "sha256": "9fff71f8e22b697d7340cd6715b063512b1ba55f15de4ad98831789480c71b2d",
+      "url": "https://android.googlesource.com/platform/tools/metalava/+archive/e33bb96bcd3279859f4d824ba3d17a36b56c2f68/stub-annotations/src/main/java.tar.gz"
+    },
+    "public.txt": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0, GPL-2.0-only WITH Classpath-exception-2.0, Unicode-3.0, and public domain (API declarations)",
+      "role": "api",
+      "sha256": "0e74907f815e318be28bbadde5621c986b898e6cd0fa11e7f0d529e9f7225162",
+      "url": "https://android.googlesource.com/platform/prebuilts/sdk/+/a4fe57362cba2d33571a7ade0d96d84ba6d5f6b7/37.1/public/api/android.txt?format=TEXT"
+    },
+    "service_actions.txt": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0, GPL-2.0-only WITH Classpath-exception-2.0, Unicode-3.0, and public domain (API declarations)",
+      "role": "platform-metadata",
+      "sha256": "99003198a1d851357495f899388e9141de77e053d1a7c24eaaa339ed4ad0d319",
+      "url": "https://android.googlesource.com/platform/prebuilts/fullsdk/platforms/+/4838887d976d442a58dc3d5a01f375ca5e918917/android-37.1/data/service_actions.txt?format=TEXT"
+    },
+    "system.txt": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0, GPL-2.0-only WITH Classpath-exception-2.0, Unicode-3.0, and public domain (API declarations)",
+      "role": "api",
+      "sha256": "1ec9834b648b35c63cdb70ad864fc943ec6519e384f5b29e0e12ce399fc7280c",
+      "url": "https://android.googlesource.com/platform/prebuilts/sdk/+/a4fe57362cba2d33571a7ade0d96d84ba6d5f6b7/37.1/system/api/android.txt?format=TEXT"
+    },
+    "uiautomator-api.tar.gz": {
+      "format": "gitiles-tree",
+      "license": "Apache-2.0",
+      "role": "source",
+      "sha256": "ef8c2558e9f54c4731a7d5c9aaa11a9eef4f2820a19eaa22afe427a8c49360e8",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+archive/94b4c163b7dfe5ce3607f7bb8456f9573f7de57d/cmds/uiautomator/api.tar.gz"
+    },
+    "widgets.txt": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0, GPL-2.0-only WITH Classpath-exception-2.0, Unicode-3.0, and public domain (API declarations)",
+      "role": "platform-metadata",
+      "sha256": "635b07d0d1897ba2ce31a51e3932f3962639e93ee5acd2f08ad040a5a1e1f9d5",
+      "url": "https://android.googlesource.com/platform/prebuilts/fullsdk/platforms/+/4838887d976d442a58dc3d5a01f375ca5e918917/android-37.1/data/widgets.txt?format=TEXT"
+    }
+  }
+}

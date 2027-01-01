@@ -9,9 +9,10 @@ on:
         required: true
         default: '37.0'
         options:
-          - '36'
-          - '37.0'
           - '37.2'
+          - '37.1'
+          - '37.0'
+          - '36'
 
 permissions:
   contents: read

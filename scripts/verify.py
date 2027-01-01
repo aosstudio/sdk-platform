@@ -45,6 +45,7 @@ def verify_layout(platform: Path, system: Path, lock: Lock) -> None:
         if spec["role"] == "stub-notice"
     }
     notices.update(lock.get("generated_notices", {}))
+    assert notices, f"Missing libcore notice digests for SDK {version}"
     if "Generated.java" in lock["files"]:
         core.add("javax/annotation/processing/Generated.class")
     for lambda_source in snapshot(lock, "lambda-sources.txt").read_text().splitlines():

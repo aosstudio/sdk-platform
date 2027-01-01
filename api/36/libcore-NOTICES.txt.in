@@ -1,0 +1,272 @@
+==============================================================================
+Android used by:
+  host/linux-x86/framework/core-oj-hostdex.jar
+  system/framework/core-oj.jar
+
+{Apache-2}
+==============================================================================
+android_common used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  host/linux-x86/framework/core-oj-hostdex.jar
+  system/framework/core-libart.jar
+  system/framework/core-oj.jar
+
+art used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  host/linux-x86/framework/core-oj-hostdex.jar
+  system/framework/core-libart.jar
+  system/framework/core-oj.jar
+
+core-luni-resources used by:
+  host/linux-x86/framework/core-oj-hostdex.jar
+  system/framework/core-oj.jar
+
+core-ojluni-resources used by:
+  host/linux-x86/framework/core-oj-hostdex.jar
+  system/framework/core-oj.jar
+
+core_libart_java_files used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  system/framework/core-libart.jar
+
+core_oj_java_files used by:
+  host/linux-x86/framework/core-oj-hostdex.jar
+  system/framework/core-oj.jar
+
+hidden_api_surface_annotation_files used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  system/framework/core-libart.jar
+
+libcore-aconfig-flags used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  system/framework/core-libart.jar
+
+non_openjdk_java_files used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  system/framework/core-libart.jar
+
+non_openjdk_javadoc_dalvik_files used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  system/framework/core-libart.jar
+
+non_openjdk_javadoc_files used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  system/framework/core-libart.jar
+
+non_openjdk_javadoc_json_files used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  system/framework/core-libart.jar
+
+non_openjdk_javadoc_libart_files used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  system/framework/core-libart.jar
+
+non_openjdk_javadoc_luni_files used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  system/framework/core-libart.jar
+
+non_openjdk_javadoc_xml_files used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  system/framework/core-libart.jar
+
+openjdk_java_files used by:
+  host/linux-x86/framework/core-oj-hostdex.jar
+  system/framework/core-oj.jar
+
+visible_api_surface_annotation_files used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  system/framework/core-libart.jar
+
+{libcore-NOTICE}
+==============================================================================
+android_common used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  host/linux-x86/framework/core-oj-hostdex.jar
+  system/framework/core-libart.jar
+  system/framework/core-oj.jar
+
+art used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  host/linux-x86/framework/core-oj-hostdex.jar
+  system/framework/core-libart.jar
+  system/framework/core-oj.jar
+
+core-luni-resources used by:
+  host/linux-x86/framework/core-oj-hostdex.jar
+  system/framework/core-oj.jar
+
+core-ojluni-resources used by:
+  host/linux-x86/framework/core-oj-hostdex.jar
+  system/framework/core-oj.jar
+
+core_libart_java_files used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  system/framework/core-libart.jar
+
+core_oj_java_files used by:
+  host/linux-x86/framework/core-oj-hostdex.jar
+  system/framework/core-oj.jar
+
+hidden_api_surface_annotation_files used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  system/framework/core-libart.jar
+
+libcore-aconfig-flags used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  system/framework/core-libart.jar
+
+non_openjdk_java_files used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  system/framework/core-libart.jar
+
+non_openjdk_javadoc_dalvik_files used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  system/framework/core-libart.jar
+
+non_openjdk_javadoc_files used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  system/framework/core-libart.jar
+
+non_openjdk_javadoc_json_files used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  system/framework/core-libart.jar
+
+non_openjdk_javadoc_libart_files used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  system/framework/core-libart.jar
+
+non_openjdk_javadoc_luni_files used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  system/framework/core-libart.jar
+
+non_openjdk_javadoc_xml_files used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  system/framework/core-libart.jar
+
+openjdk_internal_files used by:
+  host/linux-x86/framework/core-oj-hostdex.jar
+  system/framework/core-oj.jar
+
+openjdk_java_files used by:
+  host/linux-x86/framework/core-oj-hostdex.jar
+  system/framework/core-oj.jar
+
+openjdk_javadoc_files used by:
+  host/linux-x86/framework/core-oj-hostdex.jar
+  system/framework/core-oj.jar
+
+openjdk_lambda_stub_files used by:
+  host/linux-x86/framework/core-oj-hostdex.jar
+  system/framework/core-oj.jar
+
+openjdk_mmodule_extra_files used by:
+  host/linux-x86/framework/core-oj-hostdex.jar
+  system/framework/core-oj.jar
+
+visible_api_surface_annotation_files used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  system/framework/core-libart.jar
+
+{ojluni-NOTICE}
+==============================================================================
+android_common used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  host/linux-x86/framework/core-oj-hostdex.jar
+  system/framework/core-libart.jar
+  system/framework/core-oj.jar
+
+art used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  host/linux-x86/framework/core-oj-hostdex.jar
+  system/framework/core-libart.jar
+  system/framework/core-oj.jar
+
+core-luni-resources used by:
+  host/linux-x86/framework/core-oj-hostdex.jar
+  system/framework/core-oj.jar
+
+core-ojluni-resources used by:
+  host/linux-x86/framework/core-oj-hostdex.jar
+  system/framework/core-oj.jar
+
+core_libart_java_files used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  system/framework/core-libart.jar
+
+core_oj_java_files used by:
+  host/linux-x86/framework/core-oj-hostdex.jar
+  system/framework/core-oj.jar
+
+hidden_api_surface_annotation_files used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  system/framework/core-libart.jar
+
+libcore-aconfig-flags used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  system/framework/core-libart.jar
+
+non_openjdk_java_files used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  system/framework/core-libart.jar
+
+non_openjdk_javadoc_dalvik_files used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  system/framework/core-libart.jar
+
+non_openjdk_javadoc_files used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  system/framework/core-libart.jar
+
+non_openjdk_javadoc_json_files used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  system/framework/core-libart.jar
+
+non_openjdk_javadoc_libart_files used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  system/framework/core-libart.jar
+
+non_openjdk_javadoc_luni_files used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  system/framework/core-libart.jar
+
+non_openjdk_javadoc_xml_files used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  system/framework/core-libart.jar
+
+openjdk_java_files used by:
+  host/linux-x86/framework/core-oj-hostdex.jar
+  system/framework/core-oj.jar
+
+visible_api_surface_annotation_files used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  system/framework/core-libart.jar
+
+{libcore-LICENSE}
+==============================================================================
+android_common used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  system/framework/core-libart.jar
+
+art-aconfig-flags used by:
+  host/linux-x86/framework/core-libart-hostdex.jar
+  system/framework/core-libart.jar
+
+{art-NOTICE}
+==============================================================================
+openjdk_internal_files used by:
+  host/linux-x86/framework/core-oj-hostdex.jar
+  system/framework/core-oj.jar
+
+openjdk_javadoc_files used by:
+  host/linux-x86/framework/core-oj-hostdex.jar
+  system/framework/core-oj.jar
+
+openjdk_lambda_stub_files used by:
+  host/linux-x86/framework/core-oj-hostdex.jar
+  system/framework/core-oj.jar
+
+openjdk_mmodule_extra_files used by:
+  host/linux-x86/framework/core-oj-hostdex.jar
+  system/framework/core-oj.jar
+
+{ojluni-LICENSE}

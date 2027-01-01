@@ -95,6 +95,7 @@ def stage(lock: Lock) -> None:
 
     for name in lock.get("generated_notices", {}):
         # Soong's gen_notice groups each license text under its module attributions.
+        texts["Apache-2"] = (ROOT / "LICENSE").read_text()
         texts["libcore-LICENSE"] = cached("libcore-LICENSE").read_text()
         template = snapshot(lock, name + ".in").read_text()
         notices.mkdir(exist_ok=True)

@@ -14,8 +14,12 @@
     "api/36.1/core-classes.txt": "51db10eda11e93f7d794ab3f1edd945d7b8cffcf0310a0d21a457e1f03299e74",
     "api/36.1/framework-feature-flags-provenance.json": "ea4b1d15015ce1e84d4303256e0ab6bd9e1e647c7b62c92a9109d114a0f581b6",
     "api/36.1/framework-feature-flags.txt": "f30898375e59e4fb262a4cd4b8f6b2855433fdce59eef7a84bc267efc7e269b4",
+    "api/36.1/libcore-NOTICES.txt.in": "0b5887280e0ba0eedd015563eccbcb700eba7f784e59c76fca3377a0e511b496",
     "api/36/lambda-sources.txt": "9a3af35f7d02c4147e0d7467dd56dacad91799fc77e8ed89c0adcf8b74580575",
     "api/36.1/metadata/build.prop": "163f50d50b9255ae713d80adcd7cd2e1e113d9da2a27e6628bc10743807a41f6"
+  },
+  "generated_notices": {
+    "libcore-NOTICES.txt": "89a91d58597cd910fe73314c9290f64d7cc911d125bdaf47de175b4a923b4ab4"
   },
   "files": {
     "activity_actions.txt": {
@@ -74,6 +78,13 @@
       "sha256": "6232f596879f7bd44ba019979bd502db3d36906067f16baf92d7f7aeb67f2ebc",
       "url": "https://android.googlesource.com/platform/prebuilts/fullsdk/platforms/+/4838887d976d442a58dc3d5a01f375ca5e918917/android-36.1/data/api-versions.xml?format=TEXT"
     },
+    "art-NOTICE": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0",
+      "role": "notice-text",
+      "sha256": "613c3a67424d8f9f32da434d1b98a610f98a7df6c2350c3429d9da975f0405fd",
+      "url": "https://android.googlesource.com/platform/art/+/1690c6912a7972c9e62c39b48c706de9b8b18b4a/NOTICE?format=TEXT"
+    },
     "binder-headers.tar.gz": {
       "format": "gitiles-tree",
       "license": "Apache-2.0",
@@ -130,6 +141,13 @@
       "sha256": "13a13f27c04dae8b1413e0474b3f12da9ec669afd3421335eff8651b2bed7a2a",
       "url": "https://android.googlesource.com/platform/prebuilts/fullsdk/platforms/+/4838887d976d442a58dc3d5a01f375ca5e918917/android-36.1/framework.aidl?format=TEXT"
     },
+    "libcore-NOTICE": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0 and upstream libcore notices",
+      "role": "notice-text",
+      "sha256": "ded3eab76e881c8c18ab9e4ed9e888b1afcac41435913930f88f8188cecb2e8f",
+      "url": "https://android.googlesource.com/platform/libcore/+/1c599b67bcd3de5c50c79d0622e40b6de99b4cb4/NOTICE?format=TEXT"
+    },
     "libcore-lambda-rules.txt": {
       "format": "gitiles-text",
       "license": "Apache-2.0",
@@ -150,6 +168,20 @@
       "role": "source",
       "sha256": "9fff71f8e22b697d7340cd6715b063512b1ba55f15de4ad98831789480c71b2d",
       "url": "https://android.googlesource.com/platform/tools/metalava/+archive/9809e0d70a5b807be3d7070d51f9c4714f2fdcb4/stub-annotations/src/main/java.tar.gz"
+    },
+    "ojluni-LICENSE": {
+      "format": "gitiles-text",
+      "license": "GPL-2.0-only WITH Classpath-exception-2.0 and upstream OpenJDK notices",
+      "role": "notice-text",
+      "sha256": "46d411827d56eda34df30f901bfa4ea020119b2e38b6b7efb6a32e91461457a2",
+      "url": "https://android.googlesource.com/platform/libcore/+/1c599b67bcd3de5c50c79d0622e40b6de99b4cb4/ojluni/src/main/LICENSE?format=TEXT"
+    },
+    "ojluni-NOTICE": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0 and upstream notices",
+      "role": "notice-text",
+      "sha256": "4e1144ff2b1369e7b9e8a1a3fb94ea3deee99d5b327cd94b423d148dfa34d25f",
+      "url": "https://android.googlesource.com/platform/libcore/+/1c599b67bcd3de5c50c79d0622e40b6de99b4cb4/ojluni/src/main/NOTICE?format=TEXT"
     },
     "public.txt": {
       "format": "gitiles-text",

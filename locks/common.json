@@ -1,6 +1,13 @@
 {
   "snapshots": {},
   "files": {
+    "apache-http-doclava.tar.gz": {
+      "format": "gitiles-tree",
+      "license": "Apache-2.0",
+      "role": "source",
+      "sha256": "b9bac670cdbaf25e718a1641a456df71ba2b5405a5d10f2d2cb068afd1150f99",
+      "url": "https://android.googlesource.com/platform/external/apache-http/+archive/1ceb2520c083757f2dece994b3bd25ede66faac4/api.tar.gz"
+    },
     "apache-http-NOTICE": {
       "url": "https://android.googlesource.com/platform/external/apache-http/+/bc93e03486b05decf4ebd030563a9d0b23999a0d/NOTICE?format=TEXT",
       "sha256": "35de8127791c66480f3bfac591dd3ade6845a09ed5b48f8c7233f68714a80110",

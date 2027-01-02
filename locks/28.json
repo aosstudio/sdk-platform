@@ -79,13 +79,6 @@
       "sha256": "595f19d1ec326d742a5ab947363a82beb83fa077922cd4e357fcab67917afa64",
       "url": "https://android.googlesource.com/platform/external/apache-http/+archive/e4671cdad8843c3498f8c641b8967d708f7bbf8e/api.tar.gz"
     },
-    "apache-http-interfaces.tar.gz": {
-      "format": "gitiles-tree",
-      "license": "Apache-2.0",
-      "role": "source",
-      "sha256": "b9bac670cdbaf25e718a1641a456df71ba2b5405a5d10f2d2cb068afd1150f99",
-      "url": "https://android.googlesource.com/platform/external/apache-http/+archive/1ceb2520c083757f2dece994b3bd25ede66faac4/api.tar.gz"
-    },
     "apache-http-java.tar.gz": {
       "format": "gitiles-tree",
       "license": "Apache-2.0",

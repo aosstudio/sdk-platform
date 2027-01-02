@@ -191,9 +191,7 @@ def compile_stubs(
     )
     if name in {"org.apache.http.legacy", "uiautomator"}:
         module = "apache-http" if name == "org.apache.http.legacy" else name
-        api = optional_api(module)
-        if api.read_text().startswith("package "):
-            doclava_stubs(source, api)
+        doclava_stubs(source, module)
     classes = WORK / "classes" / name
     run(
         JDK / "bin/java",
@@ -640,28 +638,69 @@ def member_key(line: str) -> str:
     return f"{name}({types.replace(' ', '')})"
 
 
-def doclava_stubs(source: Path, api: Path) -> None:
+def synchronized_override(declaration: str, deprecated: bool) -> str:
+    # javac checks that these declarations actually override a released method.
+    head, _, tail = (
+        declaration.strip().removeprefix("method ").removesuffix(";").partition("(")
+    )
+    params, _, throws = tail.partition(")")
+    args = ", ".join(
+        f"{kind} arg{i}" for i, kind in enumerate(params.split(", ")) if kind
+    )
+    annotations = "@Deprecated " if deprecated else ""
+    return f'{annotations}@Override {head}({args}){throws} {{ throw new RuntimeException("Stub!"); }}'
+
+
+def doclava_stubs(source: Path, module: str) -> None:
+    api = optional_api(module)
+    legacy = api.read_text().startswith("package ")
+    if not legacy and module != "apache-http":
+        return
+
     # Doclava marks only explicitly deprecated declarations. Metalava also
     # propagates deprecation to nested types, constructors, methods and fields.
-    members = doclava_members(api)
-    baseline = SOURCES / "apache-http-interfaces" / api.name
-    interfaces = doclava_members(baseline) if baseline.is_file() else members
+    members = doclava_members(api) if legacy else {}
+    # Metalava signatures omit synchronized, including overrides with the
+    # same callable signature as their parent. The HTTP library is frozen.
+    baseline = members
+    if module == "apache-http":
+        baseline = doclava_members(
+            SOURCES / "apache-http-doclava/apache-http-legacy-current.txt"
+        )
+    sync: dict[str, dict[str, str]] = {}
+    for key, declaration in baseline.items():
+        if (
+            declaration.startswith("    method ")
+            and "synchronized" in declaration.split()
+        ):
+            owner, method = key.split("#")
+            sync.setdefault(owner, {})[method] = declaration
+
     for file in source.rglob("*.java"):
         package = ".".join(file.relative_to(source).parts[:-1])
         owners = [package]
         lines = []
+        missing: dict[str, str] = {}
         for line in file.read_text().splitlines():
-            if line == "@Deprecated":
-                continue
-            line = line.removeprefix("@Deprecated ")
+            if legacy:
+                if line == "@Deprecated":
+                    continue
+                line = line.removeprefix("@Deprecated ")
             if match := re.match(r"^.*?\b(?:class|interface|enum) (\w+).*\{$", line):
                 owner = f"{owners[-1]}.{match[1]}"
                 owners.append(owner)
                 signature = members.get(owner, "")
+                if len(owners) == 2 and "public" in line.split():
+                    missing = sync.get(owner, {}).copy()
+                    # If a hidden parent was flattened, its public overrides
+                    # belong to the visible subclass instead.
+                    parent = re.search(r" extends ([\w.]+)", baseline.get(owner, ""))
+                    if parent and " extends " not in line:
+                        missing.update(sync.get(parent[1], {}))
                 # Legacy HTTP exposed fewer interfaces than its implementation.
                 head, implements, bases = line.partition(" implements ")
-                if implements and owner in interfaces:
-                    published = interfaces[owner].split()
+                if legacy and implements and owner in baseline:
+                    published = baseline[owner].split()
                     kept = [
                         base
                         for base in bases.removesuffix(" {").split(", ")
@@ -669,18 +708,31 @@ def doclava_stubs(source: Path, api: Path) -> None:
                     ]
                     line = head + (implements + ", ".join(kept) if kept else "") + " {"
             elif line == "}":
+                if len(owners) == 2:
+                    for declaration in missing.values():
+                        deprecated = (
+                            not legacy and "deprecated" in baseline[owners[-1]].split()
+                        )
+                        lines.append(synchronized_override(declaration, deprecated))
                 owners.pop()
                 signature = ""
             elif line.startswith(("public ", "protected ")):
-                signature = members.get(f"{owners[-1]}#{member_key(line)}", "")
-                if signature.startswith("    method "):
-                    # Metalava drops redundant final on methods of final classes.
-                    for modifier in ("synchronized", "final"):
-                        if (
-                            modifier in signature.split()
-                            and modifier not in line.split()
-                        ):
-                            line = line.replace(" ", f" {modifier} ", 1)
+                method = member_key(line)
+                signature = members.get(f"{owners[-1]}#{method}", "")
+                if len(owners) == 2:
+                    missing.pop(method, None)
+                if (
+                    method in sync.get(owners[-1], {})
+                    and "synchronized" not in line.split()
+                ):
+                    line = line.replace(" ", " synchronized ", 1)
+                # Metalava drops redundant final on methods of final classes.
+                if (
+                    signature.startswith("    method ")
+                    and "final" in signature.split()
+                    and "final" not in line.split()
+                ):
+                    line = line.replace(" ", " final ", 1)
             else:
                 signature = ""
             if "deprecated" in signature.split():
@@ -691,6 +743,8 @@ def doclava_stubs(source: Path, api: Path) -> None:
 
 def optional_api(module: str) -> Path:
     directory = SOURCES / f"{module}-api"
+    if not directory.is_dir():
+        directory = SOURCES / f"{module}-doclava"
     api = directory / "current.txt"
     if not api.exists():
         # Older modules prefix the public signature with their library name.
@@ -793,7 +847,7 @@ def optional_libraries(platform: Path, public: Path) -> None:
     optional = platform / "optional"
     names = {"apache-http": "org.apache.http.legacy", "car": "android.car"}
     for source, name in names.items():
-        if not (SOURCES / f"{source}-api").is_dir():
+        if source == "car" and not (SOURCES / "car-api").is_dir():
             continue
         classpath = [public, ANNOTATIONS]
         signature = optional_signature(source, classpath)

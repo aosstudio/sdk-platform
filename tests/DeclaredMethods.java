@@ -49,6 +49,13 @@ class DeclaredMethods {
             if (host.interfaces.contains("java/lang/Cloneable") != (api >= 29)) {
                 throw new AssertionError("Wrong HttpHost interfaces for API " + api);
             }
+            // Method lookup on the owner must preserve synchronized overrides.
+            var get = method(http, "org/apache/http/protocol/SyncBasicHttpContext",
+                    "getAttribute", "(Ljava/lang/String;)Ljava/lang/Object;");
+            var clear = method(http, "org/apache/http/impl/client/BasicCookieStore", "clear", "()V");
+            if ((get.access & clear.access & Opcodes.ACC_SYNCHRONIZED) == 0) {
+                throw new AssertionError("Missing HTTP synchronization flags for API " + api);
+            }
             String device = "com/android/uiautomator/core/UiDevice";
             var width = method(ui, device, "getDisplayWidth", "()I");
             var activity = method(ui, device, "getCurrentActivityName", "()Ljava/lang/String;");

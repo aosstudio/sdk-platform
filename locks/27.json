@@ -85,13 +85,6 @@
       "url": "https://android.googlesource.com/platform/prebuilts/fullsdk/platforms/android-26/+/b5e42092bd92d2911557b8fafcfb444110af38aa/android-stubs-src.jar?format=TEXT",
       "classes_sha256": "ebfb06ab2b9f1e4901d640340cb9402f1893f2f44b1d8cf5998bd5343becb9fc"
     },
-    "apache-http-api.tar.gz": {
-      "format": "gitiles-tree",
-      "license": "Apache-2.0",
-      "role": "source",
-      "sha256": "b9bac670cdbaf25e718a1641a456df71ba2b5405a5d10f2d2cb068afd1150f99",
-      "url": "https://android.googlesource.com/platform/external/apache-http/+archive/1ceb2520c083757f2dece994b3bd25ede66faac4/api.tar.gz"
-    },
     "apache-http-java.tar.gz": {
       "format": "gitiles-tree",
       "license": "Apache-2.0",

@@ -189,6 +189,11 @@ def compile_stubs(
         "--stubs",
         source,
     )
+    if name in {"org.apache.http.legacy", "uiautomator"}:
+        module = "apache-http" if name == "org.apache.http.legacy" else name
+        api = optional_api(module)
+        if api.read_text().startswith("package "):
+            doclava_stubs(source, api)
     classes = WORK / "classes" / name
     run(
         JDK / "bin/java",
@@ -610,7 +615,81 @@ def assemble_public_jar(public: Path, resources: Path, output: Path) -> None:
     merge_stub_jar(output, public, resources, annotations)
 
 
-def optional_signature(module: str, classpath: Sequence[Path]) -> Path:
+def doclava_members(api: Path) -> dict[str, str]:
+    # Metalava emits one declaration per line. Compare overloads by their
+    # parameter lists, ignoring the synthetic parameter names in the stubs.
+    members = {}
+    for line in api.read_text().splitlines():
+        if line.startswith("package "):
+            package = line.split()[1]
+        elif match := re.match(r"^  .*?\b(?:class|interface|enum) ([\w.$]+)", line):
+            owner = f"{package}.{match[1]}"
+            members[owner] = line
+        elif line.startswith("    "):
+            members[f"{owner}#{member_key(line)}"] = line
+    return members
+
+
+def member_key(line: str) -> str:
+    declaration = line.partition(" = ")[0].partition(" throws ")[0].rstrip(";")
+    prefix, _, parameters = declaration.partition("(")
+    name = prefix.split()[-1]
+    if not parameters:
+        return name
+    types = re.sub(r" arg\d+\b", "", parameters.partition(")")[0])
+    return f"{name}({types.replace(' ', '')})"
+
+
+def doclava_stubs(source: Path, api: Path) -> None:
+    # Doclava marks only explicitly deprecated declarations. Metalava also
+    # propagates deprecation to nested types, constructors, methods and fields.
+    members = doclava_members(api)
+    baseline = SOURCES / "apache-http-interfaces" / api.name
+    interfaces = doclava_members(baseline) if baseline.is_file() else members
+    for file in source.rglob("*.java"):
+        package = ".".join(file.relative_to(source).parts[:-1])
+        owners = [package]
+        lines = []
+        for line in file.read_text().splitlines():
+            if line == "@Deprecated":
+                continue
+            line = line.removeprefix("@Deprecated ")
+            if match := re.match(r"^.*?\b(?:class|interface|enum) (\w+).*\{$", line):
+                owner = f"{owners[-1]}.{match[1]}"
+                owners.append(owner)
+                signature = members.get(owner, "")
+                # Legacy HTTP exposed fewer interfaces than its implementation.
+                head, implements, bases = line.partition(" implements ")
+                if implements and owner in interfaces:
+                    published = interfaces[owner].split()
+                    kept = [
+                        base
+                        for base in bases.removesuffix(" {").split(", ")
+                        if base.partition("<")[0] in published
+                    ]
+                    line = head + (implements + ", ".join(kept) if kept else "") + " {"
+            elif line == "}":
+                owners.pop()
+                signature = ""
+            elif line.startswith(("public ", "protected ")):
+                signature = members.get(f"{owners[-1]}#{member_key(line)}", "")
+                if signature.startswith("    method "):
+                    # Metalava drops redundant final on methods of final classes.
+                    for modifier in ("synchronized", "final"):
+                        if (
+                            modifier in signature.split()
+                            and modifier not in line.split()
+                        ):
+                            line = line.replace(" ", f" {modifier} ", 1)
+            else:
+                signature = ""
+            if "deprecated" in signature.split():
+                line = "@Deprecated " + line
+            lines.append(line)
+        file.write_text("\n".join(lines) + "\n")
+
+
+def optional_api(module: str) -> Path:
     directory = SOURCES / f"{module}-api"
     api = directory / "current.txt"
     if not api.exists():
@@ -620,6 +699,11 @@ def optional_signature(module: str, classpath: Sequence[Path]) -> Path:
             for p in directory.glob("*-current.txt")
             if not p.name.endswith("-system-current.txt")
         )
+    return api
+
+
+def optional_signature(module: str, classpath: Sequence[Path]) -> Path:
+    api = optional_api(module)
     java = SOURCES / f"{module}-java"
     if not java.is_dir():
         return signature_file(api, module)

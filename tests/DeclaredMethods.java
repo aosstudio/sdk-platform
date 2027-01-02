@@ -1,4 +1,5 @@
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.zip.ZipFile;
 import org.objectweb.asm.ClassReader;
@@ -8,8 +9,7 @@ import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.MethodNode;
 
 class DeclaredMethods {
-    private static MethodNode method(ZipFile jar, String owner, String name, String descriptor)
-            throws IOException {
+    private static ClassNode type(ZipFile jar, String owner) throws IOException {
         var entry = jar.getEntry(owner + ".class");
         if (entry == null) {
             throw new AssertionError(jar.getName() + " is missing " + owner);
@@ -19,7 +19,12 @@ class DeclaredMethods {
             new ClassReader(stream).accept(type,
                     ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
         }
-        for (var method : type.methods) {
+        return type;
+    }
+
+    private static MethodNode method(ZipFile jar, String owner, String name, String descriptor)
+            throws IOException {
+        for (var method : type(jar, owner).methods) {
             if ((method.access & (Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC)) == Opcodes.ACC_PUBLIC
                     && method.name.equals(name) && method.desc.equals(descriptor)) {
                 return method;
@@ -36,6 +41,22 @@ class DeclaredMethods {
 
     public static void main(String[] args) throws Exception {
         int api = Integer.parseInt(args[0]);
+        var platform = Path.of(args[1]).getParent();
+        try (var http = new ZipFile(platform.resolve("optional/org.apache.http.legacy.jar").toFile());
+                var ui = new ZipFile(platform.resolve("uiautomator.jar").toFile())) {
+            // HttpHost became assignable to Cloneable in the API 29 SDK.
+            var host = type(http, "org/apache/http/HttpHost");
+            if (host.interfaces.contains("java/lang/Cloneable") != (api >= 29)) {
+                throw new AssertionError("Wrong HttpHost interfaces for API " + api);
+            }
+            String device = "com/android/uiautomator/core/UiDevice";
+            var width = method(ui, device, "getDisplayWidth", "()I");
+            var activity = method(ui, device, "getCurrentActivityName", "()Ljava/lang/String;");
+            if (((width.access & Opcodes.ACC_DEPRECATED) != 0) != (api >= 31)
+                    || (activity.access & Opcodes.ACC_DEPRECATED) == 0) {
+                throw new AssertionError("Wrong UiDevice deprecations for API " + api);
+            }
+        }
         for (String path : List.of(args).subList(1, args.length)) {
             try (ZipFile jar = new ZipFile(path)) {
                 var annotation = jar.getEntry("android/annotation/NonNull.class");

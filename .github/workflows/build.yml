@@ -19,6 +19,7 @@ on:
           - '33'
           - '32'
           - '31'
+          - '30'
 
 permissions:
   contents: read

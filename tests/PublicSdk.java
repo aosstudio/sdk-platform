@@ -8,7 +8,7 @@ import android.test.mock.MockPackageManager;
 
 public final class PublicSdk extends Activity {
     int apiLevel() {
-        return Build.VERSION_CODES.S;
+        return Build.VERSION_CODES.R;
     }
 
     String address(BluetoothDevice device) {
@@ -23,7 +23,6 @@ public final class PublicSdk extends Activity {
     void networkOverrides(NetworkSpecifier other,
             WifiNetworkSpecifier wifi, WifiAwareNetworkSpecifier aware) {
         wifi.canBeSatisfiedBy(other);
-        wifi.redact();
         aware.canBeSatisfiedBy(other);
     }
 }

@@ -79,7 +79,9 @@ class DeclaredMethods {
                 method(jar, "java/util/UUID", "equals", "(Ljava/lang/Object;)Z");
                 method(jar, "java/util/UUID", "hashCode", "()I");
                 method(jar, "android/animation/AnimatorSet", "cancel", "()V");
-                method(jar, "android/net/wifi/aware/PeerHandle", "equals", "(Ljava/lang/Object;)Z");
+                if (api >= 27) {
+                    method(jar, "android/net/wifi/aware/PeerHandle", "equals", "(Ljava/lang/Object;)Z");
+                }
                 if (api >= 31) {
                     method(jar, "android/net/wifi/WifiNetworkSpecifier", "redact",
                             "()Landroid/net/NetworkSpecifier;");

@@ -23,8 +23,6 @@ AOSStudio SDK Platform provides the public APIs and framework resources for comp
 
 For a manual installation, extract the matching platform ZIP under the SDK's `platforms/` directory. For example, the 37.2 package provides `platforms/android-37.2/android.jar`. Projects that need System APIs, such as WebView, can use the separate matching System stubs JAR as a compile-only dependency.
 
-For API 25 layout previews, use the Layoutlib runtime bundled with AOSStudio. Tools that load the Android 7.1 renderer directly from the SDK platform cannot render previews with this package.
-
 The terms in [LICENSE](LICENSE) cover the project's build scripts, workflows, documentation, and verification fixtures. Upstream components retain their respective licenses and notices.
 
 Android is a trademark of Google LLC.

@@ -226,6 +226,7 @@ def public_signatures(api: Path, source_role: str) -> tuple[Path, Path]:
             sources.append(source)
     javac("snapshot", sources, classes, [ANNOTATIONS, combined])
     jar(candidate, classes)
+    implementations = sorted((api / "overrides").glob("*.java"))
     declared_overrides = WORK / "declared-overrides.tsv"
     run(
         JDK / "bin/java",
@@ -241,7 +242,11 @@ def public_signatures(api: Path, source_role: str) -> tuple[Path, Path]:
         candidate,
         WORK / "snapshot-matches.txt",
         source_role,
+        *implementations,
     )
+    if implementations:
+        javac("snapshot", sources, classes, [ANNOTATIONS, combined])
+        jar(candidate, classes)
     methods: dict[str, list[str]] = {}
     for entry in declared_overrides.read_text(encoding="utf-8").splitlines():
         owner, _, _, declaration = entry.split("\t", 3)
@@ -270,30 +275,14 @@ def public_signatures(api: Path, source_role: str) -> tuple[Path, Path]:
     return public, supplement
 
 
-def build_framework(lock: Lock) -> Path:
-    framework = SOURCES / "framework-res"
-    resources = WORK / "framework-res-compiled.zip"
+def remote_color_overlay(lock: Lock, framework: Path) -> list[str | Path]:
+    if not (framework / "remote_color_resources_res").is_dir():
+        return []
+    aapt2 = tool("aapt2")
     overlay = WORK / "remote-colors-compiled.zip"
     colors = WORK / "remote-theme-colors.zip"
     colors_apk = WORK / "remote-theme-colors.apk"
     remote = WORK / "remote-raw-res"
-    apk = WORK / "framework-res.apk"
-    aapt2 = tool("aapt2")
-    flags = []
-    for path in lock["snapshots"]:
-        if Path(path).name == "framework-feature-flags.txt":
-            flags = ["--feature-flags", f"@{ROOT / path}"]
-    print("Compiling framework resources", flush=True)
-    run(
-        aapt2,
-        "compile",
-        "--legacy",
-        *flags,
-        "--dir",
-        framework / "res",
-        "-o",
-        resources,
-    )
     run(
         aapt2,
         "compile",
@@ -327,6 +316,29 @@ def build_framework(lock: Lock) -> Path:
             target.mkdir(exist_ok=True)
             copyfile(ROOT / path, target / Path(path).name)
     run(aapt2, "compile", "--dir", remote, "-o", overlay)
+    return ["-R", overlay]
+
+
+def build_framework(lock: Lock) -> Path:
+    framework = SOURCES / "framework-res"
+    resources = WORK / "framework-res-compiled.zip"
+    apk = WORK / "framework-res.apk"
+    aapt2 = tool("aapt2")
+    flags = []
+    for path in lock["snapshots"]:
+        if Path(path).name == "framework-feature-flags.txt":
+            flags = ["--feature-flags", f"@{ROOT / path}"]
+    print("Compiling framework resources", flush=True)
+    run(
+        aapt2,
+        "compile",
+        "--legacy",
+        *flags,
+        "--dir",
+        framework / "res",
+        "-o",
+        resources,
+    )
     api = lock["version"].partition(".")[0]
     run(
         aapt2,
@@ -352,8 +364,7 @@ def build_framework(lock: Lock) -> Path:
         lock["android_version"],
         *flags,
         resources,
-        "-R",
-        overlay,
+        *remote_color_overlay(lock, framework),
     )
     return apk
 
@@ -471,14 +482,42 @@ def assemble_public_jar(public: Path, resources: Path, output: Path) -> None:
     merge_stub_jar(output, public, resources, annotations)
 
 
+def http_signatures(api: Path) -> list[Path]:
+    # Older signatures reference package-private types without declaring them.
+    package = "android.net.http"
+    sources = SOURCES / "apache-http-src/android/net/http"
+    if not sources.is_dir():
+        return [api]
+    references = set(re.findall(r"\bandroid\.net\.http\.(\w+)\b", api.read_text()))
+    declarations = []
+    for name in sorted(references):
+        source = sources / f"{name}.java"
+        if not source.is_file():
+            continue
+        match = re.search(
+            rf"^((?:abstract )?class {name}) \{{", source.read_text(), re.M
+        )
+        if match:
+            declarations.append(f"  {match[1]} {{\n  }}")
+    support = WORK / "http-package-types.txt"
+    lines = [
+        "// Signature format: 2.0",
+        f"package {package} {{",
+        *declarations,
+        "}",
+        "",
+    ]
+    support.write_text("\n".join(lines))
+    return [api, support]
+
+
 def optional_libraries(platform: Path, public: Path) -> None:
     optional = platform / "optional"
     names = {"apache-http": "org.apache.http.legacy", "car": "android.car"}
     for source, name in names.items():
         signature = SOURCES / f"{source}-api/current.txt"
-        compile_stubs(
-            name, [signature], [public, ANNOTATIONS], optional / f"{name}.jar"
-        )
+        inputs = http_signatures(signature) if source == "apache-http" else [signature]
+        compile_stubs(name, inputs, [public, ANNOTATIONS], optional / f"{name}.jar")
 
     test_jars: list[Path] = []
     for package in ("base", "mock", "runner"):
@@ -513,9 +552,15 @@ def optional_libraries(platform: Path, public: Path) -> None:
         compile_stubs(name, signatures, classpath, library)
         test_jars.append(library)
 
+    ui = SOURCES / "uiautomator-api/current.txt"
+    # Metalava accepts the legacy declarations but requires a format header.
+    declarations = ui.read_text()
+    if declarations.startswith("package "):
+        ui = WORK / "uiautomator.txt"
+        ui.write_text("// Signature format: 2.0\n" + declarations)
     compile_stubs(
         "uiautomator",
-        [SOURCES / "uiautomator-api/current.txt"],
+        [ui],
         [public, ANNOTATIONS, *test_jars],
         platform / "uiautomator.jar",
     )
@@ -542,7 +587,8 @@ def platform_data(lock: Lock, platform: Path, api: Path) -> None:
     copytree(
         resources if resources.is_dir() else SOURCES / "framework-res/res", data / "res"
     )
-    copytree(SOURCES / "binder-headers", optional / "libbinder_ndk_cpp")
+    if (SOURCES / "binder-headers").is_dir():
+        copytree(SOURCES / "binder-headers", optional / "libbinder_ndk_cpp")
     copytree(SOURCES / "development-templates", platform / "templates")
     copytree(
         SOURCES / "development-skins",
@@ -680,6 +726,29 @@ def sdk_values(lock: Lock, data: Path) -> None:
             )
 
 
+def finalize_history(data: Path, level: int) -> None:
+    # Preview histories can date finalized members one API level too late.
+    # Only accept dates confirmed by the next SDK for the same member.
+    path = data / "api-versions.xml"
+    history = ElementTree.parse(path)
+    later = ElementTree.parse(cached("next-api-versions.xml"))
+    classes = {c.attrib["name"]: c for c in later.findall("class")}
+    for owner in history.findall("class"):
+        final = classes.get(owner.attrib["name"])
+        if final is None:
+            continue
+        members = {(m.tag, m.attrib["name"]): m for m in final}
+        for member in owner:
+            match = members.get((member.tag, member.attrib["name"]))
+            if match is None:
+                continue
+            for key in ("since", "deprecated"):
+                value = match.get(key)
+                if value and int(value) <= level < int(member.get(key, "0")):
+                    member.set(key, value)
+    history.write(path, encoding="utf-8", xml_declaration=True)
+
+
 def optional_history(platform: Path, data: Path) -> None:
     # The frozen framework history and the separately shipped libraries can
     # have different release dates. Use the SDK snapshot for library owners.
@@ -741,6 +810,9 @@ def build(lock: Lock) -> None:
     for name, spec in lock["files"].items():
         if spec["role"] == "api":
             copyfile(cached(name), api / name)
+        elif spec["role"] == "framework-override":
+            (api / "overrides").mkdir(exist_ok=True)
+            copyfile(cached(name), api / "overrides" / name)
         elif spec["role"] == "platform-metadata":
             copyfile(cached(name), api / "metadata" / name)
     platform = WORK / f"android-{version}"
@@ -779,6 +851,8 @@ def build(lock: Lock) -> None:
     data = platform / "data"
     framework_aidl(platform, api)
     sdk_values(lock, data)
+    if "next-api-versions.xml" in lock["files"]:
+        finalize_history(data, int(version.partition(".")[0]))
     if "optional-history.xml" in lock["files"]:
         optional_history(platform, data)
     sdk_annotations(data, public)

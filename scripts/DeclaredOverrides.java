@@ -22,6 +22,7 @@ import javax.lang.model.element.TypeElement;
 import javax.lang.model.type.ArrayType;
 import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.TypeMirror;
+import javax.lang.model.util.ElementFilter;
 import javax.lang.model.util.Elements;
 import javax.lang.model.util.Types;
 import javax.tools.JavaFileObject;
@@ -73,6 +74,55 @@ class DeclaredOverrides {
         return true;
     }
 
+    // Some SDK sources omit overrides present in the framework implementation.
+    // Only restore methods that also resolve through the released API hierarchy.
+    private static void restoreOverrides(String[] args, Map<String, ApiClass> snapshot,
+            Map<String, ApiClass> hierarchy) throws IOException {
+        var compiler = ToolProvider.getSystemJavaCompiler();
+        try (var files = compiler.getStandardFileManager(null, null, null)) {
+            var options = List.of("-proc:none", "-source", "8", "-target", "8",
+                    "-bootclasspath", args[4], "-classpath", args[2]);
+            var sources = files.getJavaFileObjectsFromStrings(Arrays.asList(args).subList(8, args.length));
+            var task = (JavacTask) compiler.getTask(null, files, diagnostic -> {}, options, null, sources);
+            var units = task.parse();
+            task.analyze();
+            for (var unit : units) {
+                String file = Path.of(unit.getSourceFile().toUri()).getFileName().toString();
+                String qualified = unit.getPackageName() + "." + file.replace(".java", "");
+                var owner = task.getElements().getTypeElement(qualified);
+                String name = internalName(task.getElements(), owner);
+                var type = snapshot.get(name);
+                if (type == null) continue;
+                var additions = new StringBuilder();
+                for (var method : ElementFilter.methodsIn(owner.getEnclosedElements())) {
+                    if (method.getAnnotation(Override.class) == null) continue;
+                    var modifiers = method.getModifiers();
+                    boolean isPublic = modifiers.contains(Modifier.PUBLIC);
+                    if (!isPublic && !modifiers.contains(Modifier.PROTECTED)) continue;
+                    String desc = descriptor(task, method);
+                    if (desc == null) continue;
+                    var member = new Method(method.getSimpleName().toString(), desc);
+                    if (type.methods().containsKey(member)
+                            || !isInherited(hierarchy, type, member, new HashSet<>())) continue;
+                    var params = new ArrayList<String>();
+                    for (var param : method.getParameters()) {
+                        params.add(param.asType() + " " + param.getSimpleName());
+                    }
+                    additions.append(isPublic ? "public " : "protected ")
+                            .append(method.getReturnType()).append(" ").append(member.name())
+                            .append("(").append(String.join(", ", params))
+                            .append(") { throw new RuntimeException(\"Stub!\"); }\n\n");
+                }
+                if (!additions.isEmpty()) {
+                    Path path = Path.of(args[1], name + ".java");
+                    String source = Files.readString(path);
+                    int end = source.lastIndexOf('}');
+                    Files.writeString(path, source.substring(0, end) + additions + source.substring(end));
+                }
+            }
+        }
+    }
+
     public static void main(String[] args) throws IOException {
         Map<String, ApiClass> api = readApi(Path.of(args[0]));
         Map<String, ApiClass> combined = readApi(Path.of(args[4]));
@@ -90,6 +140,7 @@ class DeclaredOverrides {
             if (released && !type.equals(system)) extended.add(name);
             type.methods().putAll(system.methods());
         });
+        if (args.length > 8) restoreOverrides(args, snapshot, combined);
         var restored = new TreeMap<String, String>();
         var compiler = ToolProvider.getSystemJavaCompiler();
         // The snapshot has documentation annotations and release-specific APIs outside our scope.

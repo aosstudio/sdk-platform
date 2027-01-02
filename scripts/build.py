@@ -177,9 +177,11 @@ def compile_stubs(
         "--hide",
         "UnresolvedImport",
         "--include-annotations",
-        # Libcore nullability should produce Kotlin warnings, as in the platform SDK.
+        # Before platform nullability annotations, all packages used warnings.
         "--force-convert-to-warning-nullability-annotations",
-        "java.*:org.json",
+        "java.*:org.json"
+        if (SOURCES / "metalava-annotations/android/annotation/NonNull.java").exists()
+        else "*",
         "--exclude-annotation",
         "androidx.annotation.RestrictedForEnvironment",
         "--stubs",
@@ -197,14 +199,14 @@ def compile_stubs(
     return source
 
 
-def public_signatures(api: Path, source_role: str) -> tuple[Path, Path]:
+def public_signatures(
+    api: Path, source_role: str, system: list[Path]
+) -> tuple[Path, Path]:
     public = api / "public.txt"
     baseline = WORK / "signature-classes.jar"
     compile_stubs("signature", [public], [ANNOTATIONS], baseline)
     combined = WORK / "system-signature-classes.jar"
-    compile_stubs(
-        "system-signature", [public, api / "system.txt"], [ANNOTATIONS], combined
-    )
+    compile_stubs("system-signature", [public, *system], [ANNOTATIONS], combined)
     upstream = WORK / "upstream-public-stubs"
     # Javadoc imports may reference System types absent from the public API.
     candidate = WORK / "snapshot.jar"
@@ -212,9 +214,18 @@ def public_signatures(api: Path, source_role: str) -> tuple[Path, Path]:
     with ZipFile(cached("aosp-public-stub-sources.jar")) as archive:
         sources = []
         for name in archive.namelist():
+            if name.endswith(".html"):
+                archive.extract(name, upstream)
             if not name.endswith(".java"):
                 continue
             source = Path(archive.extract(name, upstream))
+            # Some source JARs include the annotation helpers. Compile against
+            # the same helpers as the signatures and export them only once.
+            if (
+                name.removeprefix("src/").removesuffix(".java") + ".class"
+                in SDK_ANNOTATIONS
+            ):
+                continue
             # Documentation can import generated aconfig classes outside both APIs.
             # Omit those imports only from the compilation copy.
             content = source.read_bytes()
@@ -319,6 +330,34 @@ def remote_color_overlay(lock: Lock, framework: Path) -> list[str | Path]:
     return ["-R", overlay]
 
 
+def implicit_attributes(framework: Path) -> list[Path]:
+    # Legacy AAPT also declared untyped styleable entries. AAPT2 treats them
+    # as references, even in legacy mode. Preserve any explicit definition.
+    declared: set[str] = set()
+    referenced: set[str] = set()
+    for path in (framework / "res/values").glob("attrs*.xml"):
+        root = ElementTree.parse(path)
+        declared.update(attr.attrib["name"] for attr in root.findall("attr"))
+        for attr in root.findall("declare-styleable/attr"):
+            name = attr.attrib["name"]
+            if ":" not in name:
+                referenced.add(name)
+                if "format" in attr.attrib or len(attr):
+                    declared.add(name)
+    missing = referenced - declared
+    if not missing:
+        return []
+    values = WORK / "implicit/values/attrs.xml"
+    values.parent.mkdir(parents=True)
+    resources = ElementTree.Element("resources")
+    for name in sorted(missing):
+        ElementTree.SubElement(resources, "attr", name=name)
+    ElementTree.ElementTree(resources).write(values, encoding="utf-8")
+    archive = WORK / "implicit-attrs.zip"
+    run(tool("aapt2"), "compile", values, "-o", archive)
+    return [archive]
+
+
 def build_framework(lock: Lock) -> Path:
     framework = SOURCES / "framework-res"
     resources = WORK / "framework-res-compiled.zip"
@@ -364,6 +403,7 @@ def build_framework(lock: Lock) -> Path:
         lock["android_version"],
         *flags,
         resources,
+        *implicit_attributes(framework),
         *remote_color_overlay(lock, framework),
     )
     return apk
@@ -462,8 +502,8 @@ def build_core(lock: Lock, public: Path, output: Path) -> None:
 
 def assemble_public_jar(public: Path, resources: Path, output: Path) -> None:
     annotations = WORK / "exported-annotations.jar"
-    exported = list(SDK_ANNOTATIONS)
     with ZipFile(ANNOTATIONS) as inputs:
+        exported = [name for name in SDK_ANNOTATIONS if name in inputs.namelist()]
         if "android/annotation/FlaggedApi.class" in inputs.namelist():
             exported.insert(0, "android/annotation/FlaggedApi.class")
         if "android/annotation/RequiresFlag.class" in inputs.namelist():
@@ -482,7 +522,73 @@ def assemble_public_jar(public: Path, resources: Path, output: Path) -> None:
     merge_stub_jar(output, public, resources, annotations)
 
 
+def optional_signature(module: str, classpath: Sequence[Path]) -> Path:
+    directory = SOURCES / f"{module}-api"
+    api = directory / "current.txt"
+    if not api.exists():
+        # Older modules prefix the public signature with their library name.
+        (api,) = (
+            p
+            for p in directory.glob("*-current.txt")
+            if not p.name.endswith("-system-current.txt")
+        )
+    java = SOURCES / f"{module}-java"
+    if not java.is_dir():
+        return signature_file(api, module)
+
+    # Doclava retained the released class list but erased enum, annotation
+    # and generic declarations. Read just those classes from their sources.
+    roots = [java, SOURCES / f"{module}-src", WORK / "upstream-public-stubs/src"]
+    files = []
+    for name in sorted(signature_classes(api)):
+        if "$" in name:
+            continue
+        source = name.removesuffix(".class") + ".java"
+        path = next(root / source for root in roots if (root / source).is_file())
+        files.append(str(path.relative_to(WORK)))
+    declared = WORK / f"{module}-declared.txt"
+    run(
+        tool("metalava"),
+        "-J-Xmx3g",
+        "--no-color",
+        "--jdk-home",
+        JDK,
+        "--source-files",
+        ",".join(files),
+        "--source-path",
+        os.pathsep.join(str(root) for root in roots if root.is_dir()),
+        "--classpath",
+        os.pathsep.join(map(str, classpath)),
+        "--hide",
+        "UnresolvedImport",
+        "--hide",
+        "DeprecationMismatch",
+        "--hide",
+        "UnclosedInlineTag",
+        # The HTTP declarations include package-private parameter types.
+        "--hide",
+        "ReferencesHidden",
+        "--hide",
+        "HiddenAbstractMethod",
+        "--api",
+        declared,
+    )
+    return declared
+
+
+def signature_file(api: Path, module: str) -> Path:
+    # Doclava signatures predate the format header required by Metalava.
+    declarations = api.read_text()
+    if declarations.startswith("package "):
+        api = WORK / f"{module}.txt"
+        api.write_text("// Signature format: 2.0\n" + declarations)
+    return api
+
+
 def http_signatures(api: Path) -> list[Path]:
+    supplement = WORK / "api/apache-http-declarations.txt"
+    if supplement.is_file():
+        return [api, supplement]
     # Older signatures reference package-private types without declaring them.
     package = "android.net.http"
     sources = SOURCES / "apache-http-src/android/net/http"
@@ -515,9 +621,12 @@ def optional_libraries(platform: Path, public: Path) -> None:
     optional = platform / "optional"
     names = {"apache-http": "org.apache.http.legacy", "car": "android.car"}
     for source, name in names.items():
-        signature = SOURCES / f"{source}-api/current.txt"
+        if not (SOURCES / f"{source}-api").is_dir():
+            continue
+        classpath = [public, ANNOTATIONS]
+        signature = optional_signature(source, classpath)
         inputs = http_signatures(signature) if source == "apache-http" else [signature]
-        compile_stubs(name, inputs, [public, ANNOTATIONS], optional / f"{name}.jar")
+        compile_stubs(name, inputs, classpath, optional / f"{name}.jar")
 
     test_jars: list[Path] = []
     for package in ("base", "mock", "runner"):
@@ -547,22 +656,24 @@ def optional_libraries(platform: Path, public: Path) -> None:
             )
             signatures = [module / "api/current.txt", declared]
         else:
-            signatures = [SOURCES / f"android-test-{package}-api/current.txt"]
+            signatures = [optional_signature(f"android-test-{package}", classpath)]
         library = optional / f"{name}.jar"
         compile_stubs(name, signatures, classpath, library)
         test_jars.append(library)
 
-    ui = SOURCES / "uiautomator-api/current.txt"
-    # Metalava accepts the legacy declarations but requires a format header.
-    declarations = ui.read_text()
-    if declarations.startswith("package "):
-        ui = WORK / "uiautomator.txt"
-        ui.write_text("// Signature format: 2.0\n" + declarations)
+    classpath = [public, ANNOTATIONS, *test_jars]
     compile_stubs(
         "uiautomator",
-        [ui],
-        [public, ANNOTATIONS, *test_jars],
+        [optional_signature("uiautomator", classpath)],
+        classpath,
         platform / "uiautomator.jar",
+    )
+    libraries = json.loads(cached("optional.json").read_bytes())
+    (optional / "optional.json").write_text(
+        json.dumps(
+            [lib for lib in libraries if (optional / lib["jar"]).is_file()], indent=2
+        )
+        + "\n"
     )
 
 
@@ -577,11 +688,6 @@ def platform_data(lock: Lock, platform: Path, api: Path) -> None:
         folder = platform if path.name in {"build.prop", "framework.aidl"} else data
         copyfile(path, folder / path.name)
     copyfile(api / "api-versions.xml", data / "api-versions.xml")
-    libraries = json.loads(cached("optional.json").read_bytes())
-    (optional / "optional.json").write_text(
-        json.dumps([lib for lib in libraries if lib["name"] != "wear-sdk"], indent=2)
-        + "\n"
-    )
     copyfile(dev / "sdk.properties", platform / "sdk.properties")
     resources = SOURCES / "sdk-res"
     copytree(
@@ -862,7 +968,10 @@ def build(lock: Lock) -> None:
     jar(ANNOTATIONS, annotation_classes)
     public = WORK / "public-classes.jar"
     source_role = lock["files"]["aosp-public-stub-sources.jar"]["role"]
-    signatures = public_signatures(api, source_role)
+    system_api = [signature_file(api / "system.txt", "system")]
+    if (api / "system-declarations.txt").is_file():
+        system_api.append(api / "system-declarations.txt")
+    signatures = public_signatures(api, source_role, system_api)
     upstream = WORK / "upstream-public-stubs"
     released = source_role == "public-api-sources"
     if not released and (WORK / "snapshot-matches.txt").read_text() == "false":
@@ -892,12 +1001,12 @@ def build(lock: Lock) -> None:
     sdk_annotations(data, public)
 
     system = WORK / f"aosstudio-system-stubs-{version}.jar"
-    compile_stubs("system", [*signatures, api / "system.txt"], [ANNOTATIONS], system)
+    compile_stubs("system", [*signatures, *system_api], [ANNOTATIONS], system)
     notices = WORK / "system-update/META-INF"
     notices.mkdir(parents=True)
     if released:
         # Keep the published Java declarations for types with no System delta.
-        system_types = signature_classes(api / "system.txt")
+        system_types = set().union(*(signature_classes(path) for path in system_api))
         with ZipFile(public) as archive:
             for name in archive.namelist():
                 if name.endswith(".class") and name not in system_types:

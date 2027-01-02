@@ -1,0 +1,9 @@
+ro.build.id=NRD90M
+ro.build.version.incremental=NRD90M
+ro.build.version.sdk=24
+ro.build.version.preview_sdk=0
+ro.build.version.codename=REL
+ro.build.version.all_codenames=REL
+ro.build.version.release=7.0
+ro.build.version.security_patch=2016-08-05
+ro.build.version.base_os=

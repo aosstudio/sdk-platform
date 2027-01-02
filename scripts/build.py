@@ -233,6 +233,8 @@ def public_signatures(
     previous = api / "previous-public.txt"
     excluded: set[str] = set()
     source_packages: set[str] = set()
+    roots: list[tuple[str, Path]] = []
+    current: dict[str, list[str]] = {}
     updated: set[str] = set()
     if previous.is_file():
         # Reuse unchanged units from the nearest available source snapshot.
@@ -256,6 +258,7 @@ def public_signatures(
             url = spec["url"].removesuffix(".tar.gz")
             prefix = re.split(r"/(?:java|src)/", url)[-1]
             tree = SOURCES / name.removesuffix(".tar.gz")
+            roots.append((prefix, tree))
             for unit in sorted(updated):
                 source = tree / unit.removeprefix(prefix + "/")
                 target = overrides / unit
@@ -276,6 +279,18 @@ def public_signatures(
                 continue
             if source_packages and unit.rpartition("/")[0] not in source_packages:
                 continue
+            # Hidden base classes are absent from the signatures. When we
+            # have the package sources, keep only helpers from this release.
+            if roots and unit not in current:
+                candidates = [
+                    tree / unit.removeprefix(prefix + "/")
+                    for prefix, tree in roots
+                    if unit.startswith(prefix + "/")
+                ]
+                if any(p.parent.is_dir() for p in candidates) and not any(
+                    p.is_file() for p in candidates
+                ):
+                    continue
             source = Path(archive.extract(name, upstream))
             # Some source JARs include the annotation helpers. Compile against
             # the same helpers as the signatures and export them only once.
@@ -418,15 +433,15 @@ def implicit_attributes(framework: Path) -> list[Path]:
     return [archive]
 
 
-def public_attributes(public: Path) -> dict[str, str]:
-    body = public.read_text().split("class R.attr {", 1)[1].split("\n  }", 1)[0]
+def public_ids(public: Path, kind: str) -> dict[str, str]:
+    body = public.read_text().split(f"class R.{kind} {{", 1)[1].split("\n  }", 1)[0]
     return dict(re.findall(r"field .*? int (\w+) = (\d+);", body))
 
 
 def complete_attributes(api: Path, values: Path) -> None:
     # A maintenance SDK can publish an attribute after the platform tag.
     # Use the SDK for its ID and the next framework for the value definitions.
-    attrs = public_attributes(api / "public.txt")
+    attrs = public_ids(api / "public.txt", "attr")
     published = ElementTree.parse(values / "public.xml")
     existing = {e.attrib["name"] for e in published.findall("public[@type='attr']")}
     newer = ElementTree.parse(api / "next-attrs.xml")
@@ -444,6 +459,29 @@ def complete_attributes(api: Path, values: Path) -> None:
 
 def build_framework(lock: Lock) -> Path:
     framework = SOURCES / "framework-res"
+    # Legacy AAPT assigned consecutive IDs to public entries without an id.
+    # AAPT2 can fill earlier holes instead. Use the frozen R constants.
+    public = framework / "res/values/public.xml"
+    if public.is_file():
+        tree = ElementTree.parse(public)
+        implicit = [e for e in tree.findall("public") if "id" not in e.attrib]
+        if implicit:
+            ids = {
+                kind: public_ids(cached("public.txt"), kind)
+                for kind in {e.attrib["type"] for e in implicit}
+            }
+            for entry in implicit:
+                name = entry.attrib["name"].replace(".", "_")
+                value = ids[entry.attrib["type"]][name]
+                entry.set("id", f"0x{int(value):08x}")
+            tree.write(public, encoding="utf-8")
+    # AAPT2 takes the private symbol package at link time instead of in XML.
+    symbols = framework / "res/values/symbols.xml"
+    if symbols.is_file():
+        text = symbols.read_text()
+        directive = '<private-symbols package="com.android.internal" />'
+        if directive in text:
+            symbols.write_text(text.replace(directive, ""))
     # Old AAPT accepted apostrophes in unquoted words. Escape only plain
     # string bodies in the compilation tree, after copying the IDE resources.
     strings = framework / "res/values/strings.xml"
@@ -657,6 +695,11 @@ def synchronized_override(declaration: str, deprecated: bool) -> str:
 
 def doclava_stubs(source: Path, module: str) -> None:
     api = optional_api(module)
+    # The original UI Automator declarations preserve deprecation metadata
+    # even when a corrected signature is needed to compile generic methods.
+    original = SOURCES / f"{module}-doclava/current.txt"
+    if original.exists():
+        api = original
     legacy = api.read_text().startswith("package ")
     if not legacy and module != "apache-http":
         return
@@ -671,6 +714,19 @@ def doclava_stubs(source: Path, module: str) -> None:
         baseline = doclava_members(
             SOURCES / "apache-http-doclava/apache-http-legacy-current.txt"
         )
+    shared = WORK / "api" / f"{module}-shared.txt"
+    omitted: set[str] = set()
+    if shared.is_file():
+        # Doclava pulled these framework dependencies from the SDK classpath
+        # before the framework deprecated the HTTP classes.
+        for name in shared.read_text().splitlines():
+            members[name] = members[name].replace(" deprecated ", " ")
+        # Keep external interfaces, but drop parents omitted from this module.
+        emitted = {
+            ".".join(path.relative_to(source).with_suffix("").parts)
+            for path in source.rglob("*.java")
+        }
+        omitted = {owner for owner in baseline if "#" not in owner} - emitted
     sync: dict[str, dict[str, str]] = {}
     for key, declaration in baseline.items():
         if (
@@ -702,9 +758,14 @@ def doclava_stubs(source: Path, module: str) -> None:
                     if parent and " extends " not in line:
                         missing.update(sync.get(parent[1], {}))
                 # Legacy HTTP exposed fewer interfaces than its implementation.
-                head, implements, bases = line.partition(" implements ")
+                separator = (
+                    " extends "
+                    if omitted and "interface" in line.split()
+                    else " implements "
+                )
+                head, implements, bases = line.partition(separator)
                 if legacy and implements and owner in baseline:
-                    published = baseline[owner].split()
+                    published = set(baseline[owner].split()) - omitted
                     kept = [
                         base
                         for base in bases.removesuffix(" {").split(", ")
@@ -769,12 +830,20 @@ def optional_signature(module: str, classpath: Sequence[Path]) -> Path:
     # Doclava retained the released class list but erased enum, annotation
     # and generic declarations. Read just those classes from their sources.
     roots = [java, SOURCES / f"{module}-src", WORK / "upstream-public-stubs/src"]
+    shared = WORK / "api" / f"{module}-shared.txt"
+    dependencies = set(shared.read_text().splitlines()) if shared.is_file() else None
     files = []
     for name in sorted(signature_classes(api)):
         if "$" in name:
             continue
         source = name.removesuffix(".class") + ".java"
         path = next(root / source for root in roots if (root / source).is_file())
+        if (
+            dependencies is not None
+            and path.is_relative_to(roots[-1])
+            and source[:-5].replace("/", ".") not in dependencies
+        ):
+            continue
         files.append(str(path.relative_to(WORK)))
     declared = WORK / f"{module}-declared.txt"
     run(
@@ -1137,7 +1206,7 @@ def sdk_values(lock: Lock, data: Path) -> None:
 
 def trim_history(path: Path, public: Path, level: int) -> None:
     # Preview histories can assign already released R fields to the next API.
-    fields = public_attributes(public)
+    fields = public_ids(public, "attr")
     history = ElementTree.parse(path)
     for owner in list(history.getroot()):
         if int(owner.get("since", "1")) > level:

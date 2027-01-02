@@ -1,0 +1,9 @@
+ro.build.id=MRA58K
+ro.build.version.incremental=MRA58K
+ro.build.version.sdk=23
+ro.build.version.preview_sdk=0
+ro.build.version.codename=REL
+ro.build.version.all_codenames=REL
+ro.build.version.release=6.0
+ro.build.version.security_patch=2015-10-01
+ro.build.version.base_os=

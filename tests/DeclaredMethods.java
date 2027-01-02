@@ -82,15 +82,23 @@ class DeclaredMethods {
                         || listener.invisibleParameterAnnotations != null) {
                     throw new AssertionError(path + " unexpected onApplyWindowInsets annotations");
                 }
-                var controller = method(jar, "android/view/View", "getWindowInsetsController",
-                        "()Landroid/view/WindowInsetsController;");
-                require(controller.invisibleAnnotations, "Landroid/annotation/Nullable;",
-                        path + " getWindowInsetsController");
+                if (api >= 30) {
+                    // The superclass exposes these methods only to System API clients.
+                    for (String wifi : List.of("android/net/wifi/WifiNetworkSpecifier",
+                            "android/net/wifi/aware/WifiAwareNetworkSpecifier")) {
+                        method(jar, wifi, "canBeSatisfiedBy", "(Landroid/net/NetworkSpecifier;)Z");
+                    }
+                    var controller = method(jar, "android/view/View", "getWindowInsetsController",
+                            "()Landroid/view/WindowInsetsController;");
+                    require(controller.invisibleAnnotations, "Landroid/annotation/Nullable;",
+                            path + " getWindowInsetsController");
+                }
 
                 // Libcore nullability violations are warnings in the platform SDK.
                 var compute = method(jar, "java/util/HashMap", "compute",
                         "(Ljava/lang/Object;Ljava/util/function/BiFunction;)Ljava/lang/Object;");
-                require(compute.invisibleAnnotations, "Landroidx/annotation/RecentlyNullable;",
+                require(compute.invisibleAnnotations, api >= 30
+                                ? "Landroidx/annotation/RecentlyNullable;" : "Landroid/annotation/Nullable;",
                         path + " HashMap.compute");
                 var optString = method(jar, "org/json/JSONObject", "optString",
                         "(Ljava/lang/String;)Ljava/lang/String;");

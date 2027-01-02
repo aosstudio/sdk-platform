@@ -21,6 +21,7 @@ make verify PLATFORM_VERSION=36
 | Platform version | Android source tag | Release configuration | Extension level | AOSStudio package revision | Platform lock |
 | --- | --- | --- | --- | --- | --- |
 | `30` | `android-11.0.0_r1` | [version defaults](https://android.googlesource.com/platform/build/+/9d2242d67e673ed357812999705a7b91be3a1f58/core/version_defaults.mk) | 0 | 1 | [30](../locks/30.json) |
+| `29` | `android-10.0.0_r1` | [version defaults](https://android.googlesource.com/platform/build/+/475fb5e5aa709812a799c2c411568b3cd12bf50e/core/version_defaults.mk) | 0 | 1 | [29](../locks/29.json) |
 | `31` | `android-12.0.0_r1` | [version defaults](https://android.googlesource.com/platform/build/+/e619b6d3edc987f01a131c15c484fd0c8f04778a/core/version_defaults.mk) | 0 | 1 | [31](../locks/31.json) |
 | `32` | `android-12.1.0_r1` | [version defaults](https://android.googlesource.com/platform/build/+/43eddfd0c92fb348b09fed5f75313aa3670ce8d0/core/version_defaults.mk) | 0 | 1 | [32](../locks/32.json) |
 | `33` | `android-13.0.0_r1` | [version defaults](https://android.googlesource.com/platform/build/+/2879d3117d81bca5338c34b8faa3cf7bfe907b21/core/version_defaults.mk) | 3 | 1 | [33](../locks/33.json) |
@@ -36,9 +37,9 @@ Each build reads [common.json](../locks/common.json) and the selected platform l
 
 `make fetch` verifies each download and caches shared files in `out/inputs/` and platform files in `out/inputs/<version>/`. Keep the cache, build directory and packages on a disk-backed volume. A new build replaces `out/build/` and retains other versions in `out/dist/`. The manifest commit's timestamp fixes JAR entry times. Soong's ZIP tools normalize ZIP timestamps.
 
-The build checks AOSP Java stub sources against the frozen public and System signatures. A matching source snapshot preserves declaration owners, annotations and package documentation. If a preview differs from the final API, Metalava generates the public stubs from the frozen signatures and recovered public and protected overrides. For example, clients can call `WifiNetworkSpecifier.redact()` with the public SDK, while `NetworkSpecifier.redact()` requires the System stubs. See [source selection](provenance.md).
+The build checks AOSP Java stub sources against the frozen public and System signatures. A matching source snapshot preserves declaration owners, annotations and package documentation. If a preview differs from the final API, Metalava generates the public stubs from the frozen signatures and recovered public and protected overrides. From API 31, clients can call `WifiNetworkSpecifier.redact()` with the public SDK, while `NetworkSpecifier.redact()` requires the System stubs. See [source selection](provenance.md).
 
-Metalava preserves nullability annotations in the generated stubs. Kotlin uses them when checking calls and generating argument checks for callbacks. The `java.*` and `org.json` APIs use `RecentlyNonNull` and `RecentlyNullable` to keep the platform SDK's warning behavior. Verification checks representative return types and parameters in both compiled JARs.
+Metalava preserves nullability annotations in the generated stubs. Kotlin uses them when checking calls and generating argument checks for callbacks. Many `java.*` and `org.json` declarations use `RecentlyNonNull` and `RecentlyNullable` to keep the platform SDK's warning behavior. For example, `HashMap.compute` returns `@Nullable` on API 29 and `@RecentlyNullable` from API 30. Verification checks representative return types and parameters in both compiled JARs.
 
 | Output | Use |
 | --- | --- |

@@ -587,6 +587,17 @@ def platform_data(lock: Lock, platform: Path, api: Path) -> None:
     copytree(
         resources if resources.is_dir() else SOURCES / "framework-res/res", data / "res"
     )
+    if (SOURCES / "sdk-fonts").is_dir():
+        copytree(SOURCES / "sdk-fonts", data / "fonts")
+    if "Bridge.java" in lock["files"]:
+        classes = WORK / "classes/layoutlib"
+        (api_jar,) = (
+            cached(name)
+            for name, spec in lock["files"].items()
+            if spec["role"] == "layoutlib-api"
+        )
+        javac("layoutlib", [cached("Bridge.java")], classes, [api_jar])
+        jar(data / "layoutlib.jar", classes)
     if (SOURCES / "binder-headers").is_dir():
         copytree(SOURCES / "binder-headers", optional / "libbinder_ndk_cpp")
     copytree(SOURCES / "development-templates", platform / "templates")
@@ -630,6 +641,9 @@ def platform_data(lock: Lock, platform: Path, api: Path) -> None:
     copyfile(ROOT / "LICENSE", licenses / "AOSStudio-LICENSE")
     copyfile(SOURCES / "framework-res/NOTICE", licenses / "framework-res-NOTICE")
     copyfile(cached("apache-http-NOTICE"), licenses / "apache-http-NOTICE")
+    for name, spec in lock["files"].items():
+        if spec["role"] == "license":
+            copyfile(cached(name), licenses / name)
     for name in STUB_LICENSES:
         copyfile(cached(name), licenses / name)
     copyfile(JDK / "legal/java.base/LICENSE", licenses / "libcore-lambda-LICENSE")
@@ -678,6 +692,21 @@ def sdk_values(lock: Lock, data: Path) -> None:
         for name, spec in lock["files"].items():
             if spec["role"] != role:
                 continue
+            if spec.get("format") == "gitiles-tree":
+                tree = SOURCES / name.removesuffix(".tar.gz")
+                extract(cached(name), tree)
+                # SDK constants can be hidden. Include their declaring sources
+                # and the annotation definition, without loading entire modules.
+                for file in tree.rglob("*.java"):
+                    text = file.read_text()
+                    if file.name != "SdkConstant.java" and "@SdkConstant" not in text:
+                        continue
+                    package = re.search(r"^package ([\w.]+);", text, re.M)
+                    if package:
+                        folder = source / package[1].replace(".", "/")
+                        folder.mkdir(parents=True, exist_ok=True)
+                        copyfile(file, folder / file.name)
+                continue
             target = source / spec["url"].split("/java/")[1].split("?")[0]
             target.parent.mkdir(parents=True, exist_ok=True)
             copyfile(cached(name), target)
@@ -686,6 +715,8 @@ def sdk_values(lock: Lock, data: Path) -> None:
         output = WORK / role
         # These are partial framework sources. Only extract the SDK indexes.
         checks = (
+            "HiddenAbstractMethod",
+            "ReferencesHidden",
             "UnresolvedImport",
             "DeprecationMismatch",
             "BroadcastBehavior",
@@ -716,7 +747,9 @@ def sdk_values(lock: Lock, data: Path) -> None:
             if not values or path.name == "widgets.txt":
                 continue
             index = data / path.name
-            entries = Counter(index.read_text().splitlines())
+            entries = (
+                Counter(index.read_text().splitlines()) if index.exists() else Counter()
+            )
             if role == "sdk-values-base":
                 entries -= values
             else:
@@ -846,7 +879,8 @@ def build(lock: Lock) -> None:
     jar(platform / "android-stubs-src.jar", public_src)
     resources = build_framework(lock)
     assemble_public_jar(public, resources, platform / "android.jar")
-    build_core(lock, public, platform / "core-for-system-modules.jar")
+    if "libcore-lambda.tar.gz" in lock["files"]:
+        build_core(lock, public, platform / "core-for-system-modules.jar")
     optional_libraries(platform, public)
     data = platform / "data"
     framework_aidl(platform, api)

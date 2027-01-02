@@ -26,6 +26,20 @@ def run(*command: Path | str, expected: int = 0) -> str:
     return result.stdout
 
 
+def core_classes(lock: Lock) -> set[str]:
+    core = set(snapshot(lock, "core-classes.txt").read_text().splitlines())
+    if "Generated.java" in lock["files"]:
+        core.add("javax/annotation/processing/Generated.class")
+    for lambda_source in snapshot(lock, "lambda-sources.txt").read_text().splitlines():
+        name = lambda_source.removeprefix("java/").removesuffix(".java")
+        if name == "java/lang/EnumDesc":
+            name = "java/lang/Enum$EnumDesc"
+        core.add(name + ".class")
+        if name == "java/lang/constant/DirectMethodHandleDesc":
+            core.add(name + "$Kind.class")
+    return core
+
+
 def verify_layout(platform: Path, system: Path, lock: Lock) -> None:
     version = lock["version"]
     for filename in ("public.txt", "system.txt", "metalava-annotations.tar.gz"):
@@ -38,7 +52,6 @@ def verify_layout(platform: Path, system: Path, lock: Lock) -> None:
         for name in ("FlaggedApi", "RequiresFlag"):
             if f"android/annotation/{name}.java" in sources.getnames():
                 annotations.add(f"android/annotation/{name}.class")
-    core = set(snapshot(lock, "core-classes.txt").read_text().splitlines())
     notices = {
         name: spec["sha256"]
         for name, spec in lock["files"].items()
@@ -46,18 +59,26 @@ def verify_layout(platform: Path, system: Path, lock: Lock) -> None:
     }
     notices.update(lock.get("generated_notices", {}))
     assert notices, f"Missing libcore notice digests for SDK {version}"
-    if "Generated.java" in lock["files"]:
-        core.add("javax/annotation/processing/Generated.class")
-    for lambda_source in snapshot(lock, "lambda-sources.txt").read_text().splitlines():
-        name = lambda_source.removeprefix("java/").removesuffix(".java")
-        if name == "java/lang/EnumDesc":
-            name = "java/lang/Enum$EnumDesc"
-        core.add(name + ".class")
-        if name == "java/lang/constant/DirectMethodHandleDesc":
-            core.add(name + "$Kind.class")
+    data = platform / "data"
+    major, _, minor = version.partition(".")
+    core_jar = platform / "core-for-system-modules.jar"
+    if int(major) < 30:
+        assert not core_jar.exists()
+        fonts = data / "fonts"
+        for name in (fonts / "fontsInSdk.txt").read_text().splitlines():
+            assert (fonts / name).stat().st_size > 0, name
+        assert (data / "tzdata").read_bytes().startswith(b"tzdata")
+    for index, value in (
+        ("activity_actions", "android.intent.action.VIEW"),
+        ("broadcast_actions", "android.intent.action.BOOT_COMPLETED"),
+        ("categories", "android.intent.category.DEFAULT"),
+        ("features", "android.hardware.camera"),
+        ("service_actions", "android.service.autofill.AutofillService"),
+    ):
+        assert value in (data / f"{index}.txt").read_text().splitlines(), index
     for path in (
         platform / "android.jar",
-        platform / "core-for-system-modules.jar",
+        core_jar if int(major) >= 30 else data / "layoutlib.jar",
         system,
         platform / "optional/android.car.jar",
         platform / "optional/org.apache.http.legacy.jar",
@@ -92,7 +113,10 @@ def verify_layout(platform: Path, system: Path, lock: Lock) -> None:
             elif path == system:
                 combined = public | system_delta
                 assert classes == combined, classes ^ combined
-            elif path.name == "core-for-system-modules.jar":
+            elif path.name == "layoutlib.jar":
+                assert "com/android/layoutlib/bridge/Bridge.class" in classes
+            elif path == core_jar:
+                core = core_classes(lock)
                 assert classes == core, classes ^ core
                 for spec in lock["files"].values():
                     if member := spec.get("core_source"):
@@ -105,17 +129,16 @@ def verify_layout(platform: Path, system: Path, lock: Lock) -> None:
     assert f"Pkg.Revision={lock['revision']}" in properties
     assert f"AndroidVersion.ExtensionLevel={lock['extension_level']}" in properties
     build = (platform / "build.prop").read_text().splitlines()
-    major, _, minor = version.partition(".")
     assert f"ro.build.version.sdk={major}" in build
     if "android/os/Build$VERSION_CODES_FULL.class" in public or minor:
         assert f"ro.build.version.sdk_full={major}.{minor or '0'}" in build
     assert "AndroidVersion.IsBaseSdk=true" in properties
     assert "wear-sdk" not in (platform / "optional/optional.json").read_text()
     assert not (platform / "optional/wear-sdk.jar").exists()
-    assert (platform / "data/annotations.zip").is_file()
+    assert (data / "annotations.zip").is_file()
     for directory in ("skins", "templates"):
         assert (platform / directory / "NOTICE.txt").is_file()
-    history = ElementTree.parse(platform / "data/api-versions.xml")
+    history = ElementTree.parse(data / "api-versions.xml")
     activity = history.find("class[@name='android/app/Activity']")
     assert activity is not None and activity.get("since") == "1"
     with ZipFile(platform / "android-stubs-src.jar") as source:
@@ -154,7 +177,15 @@ def verify_compilation(
             jdk / "bin/javap", "-classpath", jar, "android.net.NetworkSpecifier"
         )
         for method in ("canBeSatisfiedBy(android.net.NetworkSpecifier)", "redact()"):
-            assert (method in parent) == (jar == system), (jar, method)
+            assert (method in parent) == (jar == system and int(major) >= 30), (
+                jar,
+                method,
+            )
+    if int(major) >= 30:
+        processor = run(
+            jdk / "bin/javap", "-classpath", system, "android.webkit.PacProcessor"
+        )
+        assert "android.webkit.PacProcessor getInstance();" in processor
     # API 34 lists this method in removed.txt. API 35 restored it in current.txt
     # even though the implementation still carries @hide.
     mock = platform / "optional/android.test.mock.jar"

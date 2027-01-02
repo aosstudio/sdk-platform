@@ -1,0 +1,6 @@
+android.net.http.SslCertificate
+android.net.http.SslError
+org.apache.http.conn.ConnectTimeoutException
+org.apache.http.conn.scheme.HostNameResolver
+org.apache.http.conn.scheme.SocketFactory
+org.apache.http.params.HttpParams

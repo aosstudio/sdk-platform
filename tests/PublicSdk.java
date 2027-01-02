@@ -7,7 +7,7 @@ import org.apache.http.conn.routing.RouteInfo;
 
 public final class PublicSdk extends Activity {
     int apiLevel() {
-        return Build.VERSION_CODES.N;
+        return Build.VERSION_CODES.M;
     }
 
     String address(BluetoothDevice device) {

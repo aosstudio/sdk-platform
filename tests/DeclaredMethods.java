@@ -78,6 +78,9 @@ class DeclaredMethods {
                 method(jar, "java/util/UUID", "toString", "()Ljava/lang/String;");
                 method(jar, "java/util/UUID", "equals", "(Ljava/lang/Object;)Z");
                 method(jar, "java/util/UUID", "hashCode", "()I");
+                // Map.put(Object, Object) alone cannot satisfy this descriptor.
+                method(jar, "java/util/EnumMap", "put",
+                        "(Ljava/lang/Enum;Ljava/lang/Object;)Ljava/lang/Object;");
                 method(jar, "android/animation/AnimatorSet", "cancel", "()V");
                 if (api >= 27) {
                     method(jar, "android/net/wifi/aware/PeerHandle", "equals", "(Ljava/lang/Object;)Z");

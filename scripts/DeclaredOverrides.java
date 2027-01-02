@@ -122,13 +122,35 @@ class DeclaredOverrides {
                             }
                             continue;
                         }
-                        if (modifiers.contains(Modifier.STATIC)
-                                || !isInherited(hierarchy, type, member, new HashSet<>())) continue;
+                        if (modifiers.contains(Modifier.STATIC)) continue;
+                        if (!isInherited(hierarchy, type, member, new HashSet<>())) {
+                            // A bounded type variable can narrow the erased parameter
+                            // of an override, as in EnumMap.put(K, V).
+                            boolean inherited = false;
+                            for (var parent : task.getTypes().directSupertypes(current.asType())) {
+                                var element = task.getTypes().asElement(parent);
+                                if (!(element instanceof TypeElement base)) continue;
+                                for (var candidate : ElementFilter.methodsIn(task.getElements().getAllMembers(base))) {
+                                    if (!task.getElements().overrides(method, candidate, current)) continue;
+                                    var erased = new Method(member.name(), descriptor(task, candidate));
+                                    if (isInherited(hierarchy, type, erased, new HashSet<>())) {
+                                        inherited = true;
+                                        break;
+                                    }
+                                }
+                                if (inherited) break;
+                            }
+                            if (!inherited) continue;
+                        }
                         String doc = task.getElements().getDocComment(method);
                         if (doclava && doc != null && (doc.contains("@hide") || doc.contains("@removed"))) continue;
                         var params = new ArrayList<String>();
                         for (var param : method.getParameters()) {
-                            params.add(param.asType() + " " + param.getSimpleName());
+                            var parameterType = param.asType().toString();
+                            if (method.isVarArgs() && param.equals(method.getParameters().getLast())) {
+                                parameterType = parameterType.substring(0, parameterType.length() - 2) + "...";
+                            }
+                            params.add(parameterType + " " + param.getSimpleName());
                         }
                         var body = additions.computeIfAbsent(name, k -> new StringBuilder());
                         body.append(isPublic ? "public " : "protected ");

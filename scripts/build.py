@@ -1243,7 +1243,7 @@ def build(lock: Lock) -> None:
     copytree(ROOT / "api" / version, api)
     for path in lock["snapshots"]:
         if (
-            Path(path).name == "apache-http-declarations.txt"
+            Path(path).name in {"apache-http-declarations.txt", "fontsInSdk.txt"}
             and not (api / Path(path).name).exists()
         ):
             copyfile(ROOT / path, api / Path(path).name)

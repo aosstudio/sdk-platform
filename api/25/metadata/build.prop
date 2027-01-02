@@ -1,0 +1,9 @@
+ro.build.id=NMF26F
+ro.build.version.incremental=NMF26F
+ro.build.version.sdk=25
+ro.build.version.preview_sdk=0
+ro.build.version.codename=REL
+ro.build.version.all_codenames=REL
+ro.build.version.release=7.1.1
+ro.build.version.security_patch=2016-12-05
+ro.build.version.base_os=

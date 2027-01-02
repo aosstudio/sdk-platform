@@ -131,14 +131,25 @@ class DeclaredOverrides {
                             params.add(param.asType() + " " + param.getSimpleName());
                         }
                         var body = additions.computeIfAbsent(name, k -> new StringBuilder());
-                        body.append(isPublic ? "public " : "protected ")
-                                .append(method.getReturnType()).append(" ").append(member.name())
+                        body.append(isPublic ? "public " : "protected ");
+                        if (modifiers.contains(Modifier.FINAL)) body.append("final ");
+                        if (modifiers.contains(Modifier.ABSTRACT)) body.append("abstract ");
+                        if (!method.getTypeParameters().isEmpty()) {
+                            var parameters = new ArrayList<String>();
+                            for (var variable : method.getTypeParameters()) {
+                                var bounds = variable.getBounds().stream().map(Object::toString).toList();
+                                parameters.add(variable + " extends " + String.join(" & ", bounds));
+                            }
+                            body.append("<").append(String.join(", ", parameters)).append("> ");
+                        }
+                        body.append(method.getReturnType()).append(" ").append(member.name())
                                 .append("(").append(String.join(", ", params)).append(")");
                         if (!method.getThrownTypes().isEmpty()) {
                             body.append(" throws ").append(String.join(", ",
                                     method.getThrownTypes().stream().map(Object::toString).toList()));
                         }
-                        body.append(" { throw new RuntimeException(\"Stub!\"); }\n\n");
+                        body.append(modifiers.contains(Modifier.ABSTRACT) ? ";\n"
+                                : " { throw new RuntimeException(\"Stub!\"); }\n\n");
                     }
                 }
             }

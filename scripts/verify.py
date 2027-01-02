@@ -260,7 +260,11 @@ def verify_compilation(
     aapt2 = build_tools / "aapt2"
     apk = work / "fixture.apk"
     compiled = work / "resources.zip"
-    run(aapt2, "compile", "--dir", TESTS / "resources", "-o", compiled)
+    values = TESTS / "resources/values"
+    resources = [values / "strings.xml"]
+    if int(major) >= 27:
+        resources.append(values / "cutout.xml")
+    run(aapt2, "compile", "-o", compiled, *resources)
     run(
         aapt2,
         "link",

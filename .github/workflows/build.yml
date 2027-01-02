@@ -24,6 +24,7 @@ on:
           - '28'
           - '27'
           - '26'
+          - '25'
 
 permissions:
   contents: read

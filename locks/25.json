@@ -1,0 +1,445 @@
+{
+  "version": "25",
+  "revision": 1,
+  "source_epoch": 1480977282,
+  "android_version": "7.1.1",
+  "extension_level": "0",
+  "manifest": {
+    "repository": "https://android.googlesource.com/platform/manifest",
+    "tag": "android-7.1.1_r1",
+    "commit": "9ab27e4ecf3526e1d7ec90e12470c4d6e28ad33c"
+  },
+  "snapshots": {
+    "api/25/fontsInSdk.txt": "cf6d76321e7c4d1ba6e004fbc247aded1165edf42c70d2e85be13e3dfceaf82b",
+    "api/25/metadata/build.prop": "b7afb3a1c653f340c92d838587335fc9351d7789155067b70386cae393913e67",
+    "api/28/apache-http-declarations.txt": "b3e8770c43709bab7b8dc5de017c92f35b2737a34e3f35a9669cb099154bb924"
+  },
+  "files": {
+    "AndroidClock.ttf": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0",
+      "role": "sdk-font",
+      "sha256": "3f5d601c8dae846fabc9f0a9459429e6d7a1e16e1dd8462f39347f70573727f9",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/b5375056fea6c40a2469f48e2497948fb5927b9b/data/fonts/AndroidClock.ttf?format=TEXT"
+    },
+    "Bridge.java": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0",
+      "role": "layoutlib-legacy",
+      "sha256": "774a3e9ba26e972ad18253ebb4213f776cf7add3744dfe748d96ebb1db8f842d",
+      "url": "https://android.googlesource.com/platform/frameworks/layoutlib/+/af970950be638cf64850a72e0b45d637dafb3f44/legacy/src/com/android/layoutlib/bridge/Bridge.java?format=TEXT"
+    },
+    "CarroisGothicSC-Regular.ttf": {
+      "format": "gitiles-text",
+      "license": "OFL-1.1",
+      "role": "sdk-font",
+      "sha256": "a101d90b51a9e23e4cc2b8084a74e7755df47066bfe929c7cbfe21132fbcb76d",
+      "url": "https://android.googlesource.com/platform/external/google-fonts/carrois-gothic-sc/+/0062a10458d4c357f3082d66bcb129d11913aaae/CarroisGothicSC-Regular.ttf?format=TEXT"
+    },
+    "ComingSoon.ttf": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0",
+      "role": "sdk-font",
+      "sha256": "1c7a44d75a7e130a89ca46bf6ece6d34b0085cd82291d745fae5a9844bd9a615",
+      "url": "https://android.googlesource.com/platform/external/google-fonts/coming-soon/+/2c5cb418c690815545bbb0316eae5fd33b9fc859/ComingSoon.ttf?format=TEXT"
+    },
+    "CopyOnWriteArrayList.java": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0",
+      "role": "framework-override",
+      "sha256": "5d7e3a6623f176d37aa694286eb9832cbfa493f00034be02fc1879bebfdf1a36",
+      "url": "https://android.googlesource.com/platform/libcore/+/3c8471a841747a76d2db00283588bd9bb8508bd2/luni/src/main/java/java/util/concurrent/CopyOnWriteArrayList.java?format=TEXT"
+    },
+    "CutiveMono.ttf": {
+      "format": "gitiles-text",
+      "license": "OFL-1.1",
+      "role": "sdk-font",
+      "sha256": "ef9633aae944f29d936f5da3d757fa6b00cad4948fe8891a093788c2f3524bba",
+      "url": "https://android.googlesource.com/platform/external/google-fonts/cutive-mono/+/bce2136662854076023066602526ba299e6556b2/CutiveMono.ttf?format=TEXT"
+    },
+    "DancingScript-Bold.ttf": {
+      "format": "gitiles-text",
+      "license": "OFL-1.1",
+      "role": "sdk-font",
+      "sha256": "051da56d53c0022b4f1284b32818d95ca69a32fea57abf40acdab8b2cfa8788f",
+      "url": "https://android.googlesource.com/platform/prebuilts/fullsdk/platforms/android-26/+/b5e42092bd92d2911557b8fafcfb444110af38aa/data/fonts/DancingScript-Bold.ttf?format=TEXT"
+    },
+    "DancingScript-Regular.ttf": {
+      "format": "gitiles-text",
+      "license": "OFL-1.1",
+      "role": "sdk-font",
+      "sha256": "9ab1ee9942ea609add3503feeb277652dcb11a76d5478ac43253e3c54fcd67f0",
+      "url": "https://android.googlesource.com/platform/prebuilts/fullsdk/platforms/android-26/+/b5e42092bd92d2911557b8fafcfb444110af38aa/data/fonts/DancingScript-Regular.ttf?format=TEXT"
+    },
+    "DexFile.java": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0",
+      "role": "framework-override",
+      "sha256": "5c3c906769a4411151b0132ba9b0a9bccce162260912baf02e06027ac11ece2c",
+      "url": "https://android.googlesource.com/platform/libcore/+/3c8471a841747a76d2db00283588bd9bb8508bd2/dalvik/src/main/java/dalvik/system/DexFile.java?format=TEXT"
+    },
+    "DroidSansFallback.ttf": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0",
+      "role": "sdk-font",
+      "sha256": "064a1b1f8d987202719ec73a06ca2f83a2a131d35bf83b5bbd6d13cbc3ed6b5a",
+      "url": "https://android.googlesource.com/platform/prebuilts/fullsdk/platforms/android-26/+/b5e42092bd92d2911557b8fafcfb444110af38aa/data/fonts/DroidSansFallback.ttf?format=TEXT"
+    },
+    "DroidSansMono.ttf": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0",
+      "role": "sdk-font",
+      "sha256": "db19a1fdaba41cc4a2fec0330e5c15e71c6dd68a3ef074f4f28268828b45c862",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/b5375056fea6c40a2469f48e2497948fb5927b9b/data/fonts/DroidSansMono.ttf?format=TEXT"
+    },
+    "NanumGothic.ttf": {
+      "format": "gitiles-text",
+      "license": "OFL-1.1",
+      "role": "sdk-font",
+      "sha256": "dbb3515f39634ebcc0f182202f8a2f06da242fe03f213e2ca760f71f23b7ba64",
+      "url": "https://android.googlesource.com/platform/external/naver-fonts/+/91e6e9f94d1d769a8f742649674149ba98ce7d45/NanumGothic.ttf?format=TEXT"
+    },
+    "ScriptIntrinsicLUT.java": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0",
+      "role": "framework-override",
+      "sha256": "839efbde6c450d5c3c1682674e6000012637f648ea4b3d7ebc7392f44cd14200",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/b5375056fea6c40a2469f48e2497948fb5927b9b/rs/java/android/renderscript/ScriptIntrinsicLUT.java?format=TEXT"
+    },
+    "aosp-public-stub-sources.jar": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0, GPL-2.0-only WITH Classpath-exception-2.0, Unicode-3.0, and public domain (API declarations)",
+      "role": "public-api-sources",
+      "sha256": "c4587293c17d11fae2746b44727b2e60f2061d7479593d4720d9e36400bcd7dd",
+      "url": "https://android.googlesource.com/platform/prebuilts/fullsdk/platforms/android-26/+/b5e42092bd92d2911557b8fafcfb444110af38aa/android-stubs-src.jar?format=TEXT",
+      "classes_sha256": "38af965ece3f3d994aaff4d29055e64baa0da1d7dac828e3f726ddee25db8fab"
+    },
+    "apache-http-java.tar.gz": {
+      "format": "gitiles-tree",
+      "license": "Apache-2.0",
+      "role": "source",
+      "sha256": "d898d56c573cabb6bbdfcbd0e4317c9c19d7cb5eaffd6e58a61cb0ee97e5f5d0",
+      "url": "https://android.googlesource.com/platform/external/apache-http/+archive/cc9d1287d7ff732537f2fc0d1514e79ede953381/src.tar.gz"
+    },
+    "apache-http-src.tar.gz": {
+      "format": "gitiles-tree",
+      "license": "Apache-2.0",
+      "role": "source",
+      "sha256": "b230f455c38906f98c170c656e68b9df8104d1179200a83f52b9c8fc5b316337",
+      "url": "https://android.googlesource.com/platform/external/apache-http/+archive/cc9d1287d7ff732537f2fc0d1514e79ede953381/android/src.tar.gz"
+    },
+    "carrois-gothic-sc-NOTICE": {
+      "format": "gitiles-text",
+      "license": "OFL-1.1",
+      "role": "license",
+      "sha256": "0da8b2affcfedb81c7dcbefa148dcbc3114c046164892e51e5717af63e39af23",
+      "url": "https://android.googlesource.com/platform/external/google-fonts/carrois-gothic-sc/+/0062a10458d4c357f3082d66bcb129d11913aaae/NOTICE?format=TEXT"
+    },
+    "coming-soon-NOTICE": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0",
+      "role": "license",
+      "sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5",
+      "url": "https://android.googlesource.com/platform/external/google-fonts/coming-soon/+/2c5cb418c690815545bbb0316eae5fd33b9fc859/NOTICE?format=TEXT"
+    },
+    "core-java-android.tar.gz": {
+      "format": "gitiles-tree",
+      "license": "Apache-2.0",
+      "role": "doclava-values",
+      "sha256": "25b2eac183f32646608490eaf706ee180b07130efdab19c56eb26801694b8a80",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+archive/b5375056fea6c40a2469f48e2497948fb5927b9b/core/java/android.tar.gz",
+      "overrides": [
+        "android/app/MediaRouteButton.java",
+        "android/app/TimePickerDialog.java",
+        "android/preference/PreferenceActivity.java",
+        "android/transition/ChangeScroll.java",
+        "android/widget/AbsListView.java",
+        "android/widget/AbsSeekBar.java",
+        "android/widget/AbsSpinner.java",
+        "android/widget/AdapterView.java",
+        "android/widget/ArrayAdapter.java",
+        "android/widget/Button.java",
+        "android/widget/CompoundButton.java",
+        "android/widget/GridView.java",
+        "android/widget/ImageButton.java",
+        "android/widget/RadioGroup.java",
+        "android/widget/Spinner.java",
+        "android/widget/Switch.java",
+        "android/widget/TabWidget.java",
+        "android/widget/TextClock.java",
+        "android/widget/Toolbar.java"
+      ]
+    },
+    "cutive-mono-NOTICE": {
+      "format": "gitiles-text",
+      "license": "OFL-1.1",
+      "role": "license",
+      "sha256": "8f36ae05904379ed68c92e5f7ef0452ee8a396a618ec2f0669d7581a2d93269e",
+      "url": "https://android.googlesource.com/platform/external/google-fonts/cutive-mono/+/bce2136662854076023066602526ba299e6556b2/NOTICE?format=TEXT"
+    },
+    "dancing-script-NOTICE": {
+      "format": "gitiles-text",
+      "license": "OFL-1.1",
+      "role": "license",
+      "sha256": "8f36ae05904379ed68c92e5f7ef0452ee8a396a618ec2f0669d7581a2d93269e",
+      "url": "https://android.googlesource.com/platform/external/google-fonts/dancing-script/+/7b6623bd54cee3e48ae8a4f477f616366643cc78/NOTICE?format=TEXT"
+    },
+    "development-sdk.tar.gz": {
+      "format": "gitiles-tree",
+      "license": "Apache-2.0",
+      "role": "source",
+      "sha256": "0d0e748038778e18fa2c9d9d28ac13c2d19f1ad0c7102ba5b3743e019ed83a3e",
+      "url": "https://android.googlesource.com/platform/development/+archive/cb39ace70f326cc13c6ea0b2053f73d3e14d5c9c/sdk.tar.gz"
+    },
+    "fonts.xml": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0",
+      "role": "sdk-font",
+      "sha256": "46cc13a3fcd249793b5bdeec469b3818bf65440adf66fb01bd8e1a40ddfa51d3",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/b5375056fea6c40a2469f48e2497948fb5927b9b/data/fonts/fonts.xml?format=TEXT"
+    },
+    "framework-fonts-NOTICE": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0",
+      "role": "license",
+      "sha256": "38751245389e1e23f73e6f5384b5cbe7fa972cc4410c5adc9c04b082a0b9561a",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+/b5375056fea6c40a2469f48e2497948fb5927b9b/data/fonts/NOTICE?format=TEXT"
+    },
+    "framework-res.tar.gz": {
+      "format": "gitiles-tree",
+      "license": "Apache-2.0",
+      "role": "source",
+      "sha256": "fcfa95ff25b633c83a0273eab19b9ef25ffd74299e70fb4f5841b8b036199208",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+archive/b5375056fea6c40a2469f48e2497948fb5927b9b/core/res.tar.gz"
+    },
+    "framework.aidl": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0, GPL-2.0-only WITH Classpath-exception-2.0, Unicode-3.0, and public domain (API declarations)",
+      "role": "platform-metadata",
+      "sha256": "63e5b64a4016f8aa512c494499db6db631a74db208752813e814dc377e400c19",
+      "url": "https://android.googlesource.com/platform/prebuilts/sdk/+/a4fe57362cba2d33571a7ade0d96d84ba6d5f6b7/25/public/framework.aidl?format=TEXT"
+    },
+    "graphics.tar.gz": {
+      "format": "gitiles-tree",
+      "license": "Apache-2.0",
+      "role": "framework-override",
+      "sha256": "e7d75e1ddbfbaedd81136b828b595200e5a1ed3bfef789f60c844694ebe0a0dc",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+archive/b5375056fea6c40a2469f48e2497948fb5927b9b/graphics/java/android/graphics.tar.gz",
+      "overrides": [
+        "android/graphics/ColorMatrix.java",
+        "android/graphics/Matrix.java",
+        "android/graphics/Xfermode.java"
+      ]
+    },
+    "icu-NOTICE": {
+      "format": "gitiles-text",
+      "license": "ICU",
+      "role": "license",
+      "sha256": "dcef9a036e3f4b21b23721c65144c1af6012299779a1cd05de2c3220832b4e8c",
+      "url": "https://android.googlesource.com/platform/external/icu/+/704f3a3aea819128cc7e1e73b8a2af305e1c2c41/NOTICE?format=TEXT"
+    },
+    "icu-java.tar.gz": {
+      "format": "gitiles-tree",
+      "license": "ICU",
+      "role": "framework-override",
+      "sha256": "7035214435abfc94a8e155c7c46c747d44196aa3f212f61a41c5922398959e73",
+      "url": "https://android.googlesource.com/platform/external/icu/+archive/704f3a3aea819128cc7e1e73b8a2af305e1c2c41/android_icu4j/src/main/java/android/icu.tar.gz",
+      "overrides": [
+        "android/icu/text/Collator.java"
+      ]
+    },
+    "keystore-java.tar.gz": {
+      "format": "gitiles-tree",
+      "license": "Apache-2.0",
+      "role": "doclava-values",
+      "sha256": "eb97ba5dd90f385eb84ae97e9bc711991841601de7c33cbf26c2ceb1997a1989",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+archive/b5375056fea6c40a2469f48e2497948fb5927b9b/keystore/java.tar.gz"
+    },
+    "layoutlib-api-26.5.0.jar": {
+      "license": "Apache-2.0",
+      "role": "layoutlib-api",
+      "sha256": "93fac87406c97abadb9a58f45776f61cd9aab3b63e1e32471e9271cb3b0d1a14",
+      "url": "https://dl.google.com/dl/android/maven2/com/android/tools/layoutlib/layoutlib-api/26.5.0/layoutlib-api-26.5.0.jar"
+    },
+    "libcore-NOTICE": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0 and upstream libcore notices",
+      "role": "stub-notice",
+      "sha256": "ded3eab76e881c8c18ab9e4ed9e888b1afcac41435913930f88f8188cecb2e8f",
+      "url": "https://android.googlesource.com/platform/libcore/+/3c8471a841747a76d2db00283588bd9bb8508bd2/NOTICE?format=TEXT"
+    },
+    "location.tar.gz": {
+      "format": "gitiles-tree",
+      "license": "Apache-2.0",
+      "role": "framework-override",
+      "sha256": "ef6a2137a392eb3d651a22013fa7df2c1d0275a472c8fdc12cc584dff5e54afe",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+archive/b5375056fea6c40a2469f48e2497948fb5927b9b/location/java/android/location.tar.gz"
+    },
+    "media-java.tar.gz": {
+      "format": "gitiles-tree",
+      "license": "Apache-2.0",
+      "role": "doclava-values",
+      "sha256": "fd442dab24797935c1c5fb4b61e4c0f1b9d30686839b2b3d30817a7c9843857d",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+archive/b5375056fea6c40a2469f48e2497948fb5927b9b/media/java.tar.gz"
+    },
+    "metalava-annotations.tar.gz": {
+      "format": "gitiles-tree",
+      "license": "Apache-2.0",
+      "role": "compile-annotations",
+      "sha256": "74e781d380f125d61a091f6b3770484f6cece00f4ac249562d90b4bc446b358a",
+      "url": "https://android.googlesource.com/platform/tools/metalava/+archive/8b578ddb3b2e2ab861e462cd0176548f007d6d66/stub-annotations/src/main/java.tar.gz"
+    },
+    "naver-fonts-NOTICE": {
+      "format": "gitiles-text",
+      "license": "OFL-1.1",
+      "role": "license",
+      "sha256": "d7aa52d1f6ada8f1536baf0ec2ae507d1d5f3d2484152943c56ef83b0dcec28d",
+      "url": "https://android.googlesource.com/platform/external/naver-fonts/+/91e6e9f94d1d769a8f742649674149ba98ce7d45/NOTICE?format=TEXT"
+    },
+    "noto-fonts-NOTICE": {
+      "format": "gitiles-text",
+      "license": "OFL-1.1",
+      "role": "license",
+      "sha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2",
+      "url": "https://android.googlesource.com/platform/external/noto-fonts/+/599bd2666e266cbaa10e2e2271008bff2a003102/other/NOTICE?format=TEXT"
+    },
+    "noto-fonts.tar.gz": {
+      "format": "gitiles-tree",
+      "license": "OFL-1.1",
+      "role": "sdk-font-tree",
+      "sha256": "54fdc7c033715bb19e51a44167e2d9e242514517503582aa6564c4875f5de6ac",
+      "url": "https://android.googlesource.com/platform/external/noto-fonts/+archive/599bd2666e266cbaa10e2e2271008bff2a003102/other.tar.gz"
+    },
+    "ojluni-NOTICE": {
+      "format": "gitiles-text",
+      "license": "GPL-2.0-only WITH Classpath-exception-2.0 and upstream OpenJDK notices",
+      "role": "stub-notice",
+      "sha256": "cb41b8e3c007df5129056379cc855c5d0e9b39df7e710ca8f0cba66d8d66b0a1",
+      "url": "https://android.googlesource.com/platform/libcore/+/3c8471a841747a76d2db00283588bd9bb8508bd2/ojluni/NOTICE?format=TEXT"
+    },
+    "ojluni-java.tar.gz": {
+      "format": "gitiles-tree",
+      "license": "GPL-2.0-only WITH Classpath-exception-2.0 and Apache-2.0",
+      "role": "framework-override",
+      "sha256": "94cb99d5b2646493c6b85dafb45f0e78be900dd2d3a32c08850c25f6e0839f94",
+      "url": "https://android.googlesource.com/platform/libcore/+archive/3c8471a841747a76d2db00283588bd9bb8508bd2/ojluni/src/main/java/java.tar.gz",
+      "overrides": [
+        "java/lang/Package.java",
+        "java/lang/reflect/AccessibleObject.java",
+        "java/nio/channels/ServerSocketChannel.java",
+        "java/nio/channels/SocketChannel.java",
+        "java/util/HashMap.java",
+        "java/util/LinkedHashMap.java"
+      ]
+    },
+    "opengl.tar.gz": {
+      "format": "gitiles-tree",
+      "license": "Apache-2.0",
+      "role": "framework-override",
+      "sha256": "11b7477218de821843f17d69d3e12e643c201614abea5a3f2c14fa051a5c0fd0",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+archive/b5375056fea6c40a2469f48e2497948fb5927b9b/opengl/java/android/opengl.tar.gz"
+    },
+    "previous-public.txt": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0, GPL-2.0-only WITH Classpath-exception-2.0, Unicode-3.0, and public domain (API declarations)",
+      "role": "api",
+      "sha256": "7db00be1e78a35c83ba8c7bfedd6e4acc38cfe37e85ed6c3f11797112a7f6c39",
+      "url": "https://android.googlesource.com/platform/prebuilts/sdk/+/a4fe57362cba2d33571a7ade0d96d84ba6d5f6b7/26/public/api/android.txt?format=TEXT"
+    },
+    "provider.tar.gz": {
+      "format": "gitiles-tree",
+      "license": "Apache-2.0",
+      "role": "doclava-values",
+      "sha256": "3e4d59dfbe3e850cb283fa18d6a4a60c628c3a0bc74353fdb90f9f33245f1418",
+      "url": "https://android.googlesource.com/platform/frameworks/opt/telephony/+archive/86dd3d2269bc264138cc314b349864dfd8cb115a/src/java/android/provider.tar.gz"
+    },
+    "public.txt": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0, GPL-2.0-only WITH Classpath-exception-2.0, Unicode-3.0, and public domain (API declarations)",
+      "role": "api",
+      "sha256": "516325943869cdf1bfdc6ef332bcd500f7a3f1c6d5c8a93a7ee3632a58899dd5",
+      "url": "https://android.googlesource.com/platform/prebuilts/sdk/+/a4fe57362cba2d33571a7ade0d96d84ba6d5f6b7/25/public/api/android.txt?format=TEXT"
+    },
+    "roboto-fonts-NOTICE": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0",
+      "role": "license",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "url": "https://android.googlesource.com/platform/external/roboto-fonts/+/b9b029ef6d3548ede2b0cbc8f96c32f3fb1a353c/NOTICE?format=TEXT"
+    },
+    "roboto-fonts.tar.gz": {
+      "format": "gitiles-tree",
+      "license": "Apache-2.0",
+      "role": "sdk-font-tree",
+      "sha256": "0af77eb300cab291c35a95bacfd17f35d74d9aa6e24d5187987c8d06ed36e5a4",
+      "url": "https://android.googlesource.com/platform/external/roboto-fonts/+archive/b9b029ef6d3548ede2b0cbc8f96c32f3fb1a353c.tar.gz"
+    },
+    "ssl.tar.gz": {
+      "format": "gitiles-tree",
+      "license": "GPL-2.0-only WITH Classpath-exception-2.0",
+      "role": "framework-override",
+      "sha256": "1c40bc0834ffee3c4592e800531428f610a4e804ed50845c9eff15b459c58b71",
+      "url": "https://android.googlesource.com/platform/libcore/+archive/3c8471a841747a76d2db00283588bd9bb8508bd2/ojluni/src/main/java/javax/net/ssl.tar.gz",
+      "overrides": [
+        "javax/net/ssl/SSLServerSocket.java",
+        "javax/net/ssl/SSLSocket.java"
+      ]
+    },
+    "system.txt": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0, GPL-2.0-only WITH Classpath-exception-2.0, Unicode-3.0, and public domain (API declarations)",
+      "role": "api",
+      "sha256": "a8079d4d6912a3a5b87e12953996fe97f9a64f6edae08e1d6efc94a9b8ef3a27",
+      "url": "https://android.googlesource.com/platform/prebuilts/sdk/+/a4fe57362cba2d33571a7ade0d96d84ba6d5f6b7/25/system/api/android.txt?format=TEXT"
+    },
+    "telecomm-java.tar.gz": {
+      "format": "gitiles-tree",
+      "license": "Apache-2.0",
+      "role": "doclava-values",
+      "sha256": "123a5591c86f055ee1edd6c369361205843417da541797018a1f507f9b63178f",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+archive/b5375056fea6c40a2469f48e2497948fb5927b9b/telecomm/java.tar.gz"
+    },
+    "telephony-java.tar.gz": {
+      "format": "gitiles-tree",
+      "license": "Apache-2.0",
+      "role": "doclava-values",
+      "sha256": "88cf1cdcecf1f4fdbac0245b1f7bb84fa646cbe0f419e34df5390d95f71ea471",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+archive/b5375056fea6c40a2469f48e2497948fb5927b9b/telephony/java.tar.gz"
+    },
+    "test.tar.gz": {
+      "format": "gitiles-tree",
+      "license": "Apache-2.0",
+      "role": "framework-override",
+      "sha256": "4dedc6b445a294febd9e264ec5476d4243da19ee397564c5602c4854be346bc8",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+archive/b5375056fea6c40a2469f48e2497948fb5927b9b/test-runner/src/android/test.tar.gz"
+    },
+    "tzdata": {
+      "format": "gitiles-text",
+      "license": "Public domain",
+      "role": "platform-metadata",
+      "sha256": "860fbd5dfaab40cb00bed6e46802d94a3030214900dbb056a9da4d1043c5fe41",
+      "url": "https://android.googlesource.com/platform/bionic/+/cf8398cbe56504ef331b026d15e2d5228dd8d8c3/libc/zoneinfo/tzdata?format=TEXT"
+    },
+    "uiautomator-api.tar.gz": {
+      "format": "gitiles-tree",
+      "license": "Apache-2.0",
+      "role": "source",
+      "sha256": "5bf5405ffba86ea2f0f7f8086558bc33fc8a72ae580c4c80a17a6864a4eeab41",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+archive/34a1b9c951c38537ab96b69bc308f6e0884823f5/cmds/uiautomator/api.tar.gz"
+    },
+    "widgets.txt": {
+      "format": "gitiles-text",
+      "license": "Apache-2.0, GPL-2.0-only WITH Classpath-exception-2.0, Unicode-3.0, and public domain (API declarations)",
+      "role": "platform-metadata",
+      "sha256": "2a8e670511ccb3bb9608128f7c5202bddcffa7d0e09d6bb0f753b5c8830b8077",
+      "url": "https://android.googlesource.com/platform/prebuilts/fullsdk/platforms/android-26/+/b5e42092bd92d2911557b8fafcfb444110af38aa/data/widgets.txt?format=TEXT"
+    },
+    "wifi-java.tar.gz": {
+      "format": "gitiles-tree",
+      "license": "Apache-2.0",
+      "role": "doclava-values",
+      "sha256": "f44a3a611d0dcb0f01082d9186992d7907fc37f854c87e64136deee40212bd01",
+      "url": "https://android.googlesource.com/platform/frameworks/base/+archive/b5375056fea6c40a2469f48e2497948fb5927b9b/wifi/java.tar.gz"
+    }
+  }
+}

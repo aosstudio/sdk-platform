@@ -126,9 +126,9 @@ class DeclaredMethods {
                 }
 
                 // Libcore nullability violations are warnings in the platform SDK.
-                var compute = method(jar, "java/util/HashMap", "compute",
-                        "(Ljava/lang/Object;Ljava/util/function/BiFunction;)Ljava/lang/Object;");
                 if (api >= 28) {
+                    var compute = method(jar, "java/util/HashMap", "compute",
+                            "(Ljava/lang/Object;Ljava/util/function/BiFunction;)Ljava/lang/Object;");
                     require(compute.invisibleAnnotations, api == 29
                                 ? "Landroid/annotation/Nullable;" : "Landroidx/annotation/RecentlyNullable;",
                             path + " HashMap.compute");

@@ -84,7 +84,12 @@ def verify_layout(platform: Path, system: Path, lock: Lock) -> None:
         ("broadcast_actions", "android.intent.action.BOOT_COMPLETED"),
         ("categories", "android.intent.category.DEFAULT"),
         ("features", "android.hardware.camera"),
-        ("service_actions", "android.service.autofill.AutofillService"),
+        (
+            "service_actions",
+            "android.service.autofill.AutofillService"
+            if int(major) >= 26
+            else "android.service.notification.NotificationListenerService",
+        ),
     ):
         assert value in (data / f"{index}.txt").read_text().splitlines(), index
     optional = platform / "optional"
@@ -153,12 +158,13 @@ def verify_layout(platform: Path, system: Path, lock: Lock) -> None:
     if "android/os/Build$VERSION_CODES_FULL.class" in public or minor:
         assert f"ro.build.version.sdk_full={major}.{minor or '0'}" in build
     assert "AndroidVersion.IsBaseSdk=true" in properties
-    assert (data / "annotations.zip").is_file()
     for directory in ("skins", "templates"):
         assert (platform / directory / "NOTICE.txt").is_file()
-    history = ElementTree.parse(data / "api-versions.xml")
-    activity = history.find("class[@name='android/app/Activity']")
-    assert activity is not None and activity.get("since") == "1"
+    if int(major) >= 26:
+        assert (data / "annotations.zip").is_file()
+        history = ElementTree.parse(data / "api-versions.xml")
+        activity = history.find("class[@name='android/app/Activity']")
+        assert activity is not None and activity.get("since") == "1"
     with ZipFile(platform / "android-stubs-src.jar") as source:
         root = "src/" if int(major) < 29 else ""
         for name in ("android/app/Activity.java", "java/lang/Object.java"):
@@ -193,14 +199,18 @@ def verify_compilation(
             if "public static final int " in line and " CUR_DEVELOPMENT " not in line
         )
         assert latest == expected, jar
-        parent = run(
-            jdk / "bin/javap", "-classpath", jar, "android.net.NetworkSpecifier"
-        )
-        for method in ("canBeSatisfiedBy(android.net.NetworkSpecifier)", "redact()"):
-            assert (method in parent) == (jar == system and int(major) >= 30), (
-                jar,
-                method,
+        if int(major) >= 26:
+            parent = run(
+                jdk / "bin/javap", "-classpath", jar, "android.net.NetworkSpecifier"
             )
+            for method in (
+                "canBeSatisfiedBy(android.net.NetworkSpecifier)",
+                "redact()",
+            ):
+                assert (method in parent) == (jar == system and int(major) >= 30), (
+                    jar,
+                    method,
+                )
     with ZipFile(system) as archive:
         assert ("android/provider/DeviceConfig.class" in archive.namelist()) == (
             int(major) >= 29
@@ -217,6 +227,7 @@ def verify_compilation(
     methods = run(
         jdk / "bin/javap", "-classpath", mock, "android.test.mock.MockPackageManager"
     )
+    assert ("void updateInstantAppCookie(byte[]);" in methods) == (int(major) >= 26)
     assert ("public boolean setInstantAppCookie(byte[]);" in methods) == (
         int(major) >= 35
     )

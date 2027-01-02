@@ -231,35 +231,39 @@ def public_signatures(
     candidate = WORK / "snapshot.jar"
     classes = WORK / "classes/snapshot"
     previous = api / "previous-public.txt"
+    excluded: set[str] = set()
+    source_packages: set[str] = set()
     updated: set[str] = set()
     if previous.is_file():
-        # A maintenance release may have signatures but no source snapshot.
-        # Reuse only unchanged compilation units from the previous release.
+        # Reuse unchanged units from the nearest available source snapshot.
         prior = source_groups(previous)
         current = source_groups(public)
         updated = {name for name in current if current[name] != prior.get(name)}
         # An override can change owners without changing a signature file.
         overrides = api / "overrides"
         overrides.mkdir(exist_ok=True)
-        for name, spec in lock["files"].items():
+        for spec in lock["files"].values():
             updated.update(spec.get("overrides", []))
-            if spec["role"] == "framework-override" and name.endswith(".java"):
-                updated.add(spec["url"].split("/java/")[1].split("?")[0])
+        updated.update(
+            p.relative_to(overrides).as_posix() for p in overrides.rglob("*.java")
+        )
         for name, spec in lock["files"].items():
             if spec["role"] not in {
                 "doclava-values",
                 "framework-override",
             } or not name.endswith(".tar.gz"):
                 continue
-            prefix = spec["url"].partition("/java/")[2].removesuffix(".tar.gz")
+            url = spec["url"].removesuffix(".tar.gz")
+            prefix = re.split(r"/(?:java|src)/", url)[-1]
             tree = SOURCES / name.removesuffix(".tar.gz")
             for unit in sorted(updated):
                 source = tree / unit.removeprefix(prefix + "/")
-                target = overrides / source.name
+                target = overrides / unit
                 if source.is_file() and not target.exists():
+                    target.parent.mkdir(parents=True, exist_ok=True)
                     copyfile(source, target)
-        if prior.keys() - current.keys():
-            raise ValueError("Previous source snapshot contains removed classes")
+        excluded = prior.keys() - current.keys()
+        source_packages = {name.rpartition("/")[0] for name in current}
     with ZipFile(cached("aosp-public-stub-sources.jar")) as archive:
         sources = []
         for name in archive.namelist():
@@ -267,15 +271,15 @@ def public_signatures(
                 archive.extract(name, upstream)
             if not name.endswith(".java"):
                 continue
-            if name.removeprefix("src/") in updated:
+            unit = name.removeprefix("src/")
+            if unit in updated or unit in excluded:
+                continue
+            if source_packages and unit.rpartition("/")[0] not in source_packages:
                 continue
             source = Path(archive.extract(name, upstream))
             # Some source JARs include the annotation helpers. Compile against
             # the same helpers as the signatures and export them only once.
-            if (
-                name.removeprefix("src/").removesuffix(".java") + ".class"
-                in SDK_ANNOTATIONS
-            ):
+            if unit.removesuffix(".java") + ".class" in SDK_ANNOTATIONS:
                 continue
             # Documentation can import generated aconfig classes outside both APIs.
             # Omit those imports only from the compilation copy.
@@ -293,7 +297,7 @@ def public_signatures(
         sources.append(target)
     javac("snapshot", sources, classes, [ANNOTATIONS, combined])
     jar(candidate, classes)
-    implementations = sorted((api / "overrides").glob("*.java"))
+    implementations = sorted((api / "overrides").rglob("*.java"))
     declared_overrides = WORK / "declared-overrides.tsv"
     run(
         JDK / "bin/java",
@@ -919,17 +923,34 @@ def platform_data(lock: Lock, platform: Path, api: Path) -> None:
     for path in sorted(metadata.iterdir()):
         folder = platform if path.name in {"build.prop", "framework.aidl"} else data
         copyfile(path, folder / path.name)
-    copyfile(api / "api-versions.xml", data / "api-versions.xml")
+    if (api / "api-versions.xml").is_file():
+        copyfile(api / "api-versions.xml", data / "api-versions.xml")
     copyfile(dev / "sdk.properties", platform / "sdk.properties")
     resources = SOURCES / "sdk-res"
     copytree(
         resources if resources.is_dir() else SOURCES / "framework-res/res", data / "res"
     )
-    if (SOURCES / "sdk-fonts").is_dir():
-        copytree(SOURCES / "sdk-fonts", data / "fonts")
+    fonts = data / "fonts"
+    inventory = api / "fontsInSdk.txt"
+    if inventory.is_file():
+        # Older SDKs selected fonts from the individual AOSP font projects.
+        fonts.mkdir()
+        copyfile(inventory, fonts / inventory.name)
+        selected = set(inventory.read_text().splitlines())
         for name, spec in lock["files"].items():
-            if spec["role"] == "sdk-font":
-                copyfile(cached(name), data / "fonts" / name)
+            if spec["role"] == "sdk-font-tree":
+                with tarfile.open(cached(name)) as archive:
+                    for entry in archive:
+                        if entry.name in selected:
+                            archive.extract(entry, fonts, filter="data")
+        # Materialize Android's Droid Sans aliases in the SDK archive.
+        copyfile(fonts / "Roboto-Regular.ttf", fonts / "DroidSans.ttf")
+        copyfile(fonts / "Roboto-Bold.ttf", fonts / "DroidSans-Bold.ttf")
+    elif (SOURCES / "sdk-fonts").is_dir():
+        copytree(SOURCES / "sdk-fonts", fonts)
+    for name, spec in lock["files"].items():
+        if spec["role"] == "sdk-font":
+            copyfile(cached(name), fonts / name)
     if "Bridge.java" in lock["files"]:
         classes = WORK / "classes/layoutlib"
         (api_jar,) = (
@@ -1230,8 +1251,10 @@ def build(lock: Lock) -> None:
         if spec["role"] in {"api", "next-history"}:
             copyfile(cached(name), api / name)
         elif spec["role"] == "framework-override" and name.endswith(".java"):
-            (api / "overrides").mkdir(exist_ok=True)
-            copyfile(cached(name), api / "overrides" / name)
+            unit = spec["url"].split("/java/")[1].split("?")[0]
+            target = api / "overrides" / unit
+            target.parent.mkdir(parents=True, exist_ok=True)
+            copyfile(cached(name), target)
         elif spec["role"] == "platform-metadata":
             copyfile(cached(name), api / "metadata" / name)
     platform = WORK / f"android-{version}"
@@ -1279,13 +1302,15 @@ def build(lock: Lock) -> None:
     data = platform / "data"
     framework_aidl(platform, api)
     sdk_values(lock, data)
-    if lock["files"]["api-versions.xml"]["role"] == "next-history":
+    history = lock["files"].get("api-versions.xml")
+    if history and history["role"] == "next-history":
         trim_history(data / "api-versions.xml", api / "public.txt", int(version))
     if "next-api-versions.xml" in lock["files"]:
         finalize_history(data, int(version.partition(".")[0]))
     if "optional-history.xml" in lock["files"]:
         optional_history(platform, data)
-    sdk_annotations(data, public)
+    if "annotations.zip" in lock["files"]:
+        sdk_annotations(data, public)
 
     system = WORK / f"aosstudio-system-stubs-{version}.jar"
     compile_stubs("system", [*signatures, *system_api], [ANNOTATIONS], system)

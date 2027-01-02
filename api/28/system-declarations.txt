@@ -1,0 +1,34 @@
+// Signature format: 2.0
+package android.security.keystore {
+
+  public class DeviceIdAttestationException extends java.lang.Exception {
+    ctor public DeviceIdAttestationException(String);
+    ctor public DeviceIdAttestationException(String, Throwable);
+  }
+
+}
+
+package android.telephony.ims.feature {
+
+  public static class ImsFeature.Capabilities {
+    ctor public ImsFeature.Capabilities();
+    ctor protected ImsFeature.Capabilities(int);
+    method public void addCapabilities(int);
+    method public android.telephony.ims.feature.ImsFeature.Capabilities copy();
+    method public int getMask();
+    method public boolean isCapable(int);
+    method public void removeCapabilities(int);
+    field protected int mCapabilities;
+  }
+
+}
+
+package android.webkit {
+
+  @Deprecated public final class CookieSyncManager implements java.lang.Runnable {
+    field protected static final java.lang.String LOGTAG = "websync";
+    field protected android.webkit.WebViewDatabase mDataBase;
+    field protected android.os.Handler mHandler;
+  }
+
+}

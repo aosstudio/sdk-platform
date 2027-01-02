@@ -97,13 +97,15 @@ class DeclaredMethods {
                 // Libcore nullability violations are warnings in the platform SDK.
                 var compute = method(jar, "java/util/HashMap", "compute",
                         "(Ljava/lang/Object;Ljava/util/function/BiFunction;)Ljava/lang/Object;");
-                require(compute.invisibleAnnotations, api >= 30
-                                ? "Landroidx/annotation/RecentlyNullable;" : "Landroid/annotation/Nullable;",
+                require(compute.invisibleAnnotations, api == 29
+                                ? "Landroid/annotation/Nullable;" : "Landroidx/annotation/RecentlyNullable;",
                         path + " HashMap.compute");
                 var optString = method(jar, "org/json/JSONObject", "optString",
                         "(Ljava/lang/String;)Ljava/lang/String;");
-                require(optString.invisibleAnnotations, "Landroidx/annotation/RecentlyNonNull;",
-                        path + " JSONObject.optString");
+                if (api >= 29) {
+                    require(optString.invisibleAnnotations, "Landroidx/annotation/RecentlyNonNull;",
+                            path + " JSONObject.optString");
+                }
             }
         }
     }

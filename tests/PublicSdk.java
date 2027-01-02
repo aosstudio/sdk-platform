@@ -1,11 +1,13 @@
 import android.app.Activity;
 import android.bluetooth.BluetoothDevice;
 import android.os.Build;
+import android.test.FlakyTest;
 import android.test.mock.MockPackageManager;
+import org.apache.http.conn.routing.RouteInfo;
 
 public final class PublicSdk extends Activity {
     int apiLevel() {
-        return Build.VERSION_CODES.Q;
+        return Build.VERSION_CODES.P;
     }
 
     String address(BluetoothDevice device) {
@@ -14,5 +16,10 @@ public final class PublicSdk extends Activity {
 
     void updateCookie(MockPackageManager manager, byte[] cookie) {
         manager.updateInstantAppCookie(cookie);
+    }
+
+    @FlakyTest(tolerance = 2)
+    void checkRoute() {
+        java.util.EnumSet.allOf(RouteInfo.LayerType.class);
     }
 }

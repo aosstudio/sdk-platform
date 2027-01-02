@@ -21,6 +21,7 @@ on:
           - '31'
           - '30'
           - '29'
+          - '28'
       build_revision:
         description: AOSStudio build revision for the locked SDK Platform version
         required: true

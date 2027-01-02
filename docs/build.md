@@ -20,18 +20,19 @@ make verify PLATFORM_VERSION=36
 
 | Platform version | Android source tag | Release configuration | Extension level | AOSStudio package revision | Platform lock |
 | --- | --- | --- | --- | --- | --- |
+| `37.2` | `android-17.0.0_r2` | `cp4a` | 24 | 1 | [37.2](../locks/37.2.json) |
+| `37.1` | `android-17.0.0_r2` ([QPR1 inputs](provenance.md#android-17-qpr1)) | `cp3a` | 23 | 1 | [37.1](../locks/37.1.json) |
+| `37.0` | `android-17.0.0_r1` | `cp2a` | 22 | 1 | [37.0](../locks/37.0.json) |
+| `36.1` | `android-16.0.0_r4` | `bp4a` | 20 | 1 | [36.1](../locks/36.1.json) |
+| `36` | `android-16.0.0_r1` | `bp2a` | 17 | 1 | [36](../locks/36.json) |
+| `35` | `android-15.0.0_r1` | `ap3a` | 13 | 1 | [35](../locks/35.json) |
+| `34` | `android-14.0.0_r1` | [version defaults](https://android.googlesource.com/platform/build/+/897e2ff8232b9f7a96493855e57f7a01f999109e/core/version_defaults.mk) | 7 | 1 | [34](../locks/34.json) |
+| `33` | `android-13.0.0_r1` | [version defaults](https://android.googlesource.com/platform/build/+/2879d3117d81bca5338c34b8faa3cf7bfe907b21/core/version_defaults.mk) | 3 | 1 | [33](../locks/33.json) |
+| `32` | `android-12.1.0_r1` | [version defaults](https://android.googlesource.com/platform/build/+/43eddfd0c92fb348b09fed5f75313aa3670ce8d0/core/version_defaults.mk) | 0 | 1 | [32](../locks/32.json) |
+| `31` | `android-12.0.0_r1` | [version defaults](https://android.googlesource.com/platform/build/+/e619b6d3edc987f01a131c15c484fd0c8f04778a/core/version_defaults.mk) | 0 | 1 | [31](../locks/31.json) |
 | `30` | `android-11.0.0_r1` | [version defaults](https://android.googlesource.com/platform/build/+/9d2242d67e673ed357812999705a7b91be3a1f58/core/version_defaults.mk) | 0 | 1 | [30](../locks/30.json) |
 | `29` | `android-10.0.0_r1` | [version defaults](https://android.googlesource.com/platform/build/+/475fb5e5aa709812a799c2c411568b3cd12bf50e/core/version_defaults.mk) | 0 | 1 | [29](../locks/29.json) |
-| `31` | `android-12.0.0_r1` | [version defaults](https://android.googlesource.com/platform/build/+/e619b6d3edc987f01a131c15c484fd0c8f04778a/core/version_defaults.mk) | 0 | 1 | [31](../locks/31.json) |
-| `32` | `android-12.1.0_r1` | [version defaults](https://android.googlesource.com/platform/build/+/43eddfd0c92fb348b09fed5f75313aa3670ce8d0/core/version_defaults.mk) | 0 | 1 | [32](../locks/32.json) |
-| `33` | `android-13.0.0_r1` | [version defaults](https://android.googlesource.com/platform/build/+/2879d3117d81bca5338c34b8faa3cf7bfe907b21/core/version_defaults.mk) | 3 | 1 | [33](../locks/33.json) |
-| `34` | `android-14.0.0_r1` | [version defaults](https://android.googlesource.com/platform/build/+/897e2ff8232b9f7a96493855e57f7a01f999109e/core/version_defaults.mk) | 7 | 1 | [34](../locks/34.json) |
-| `35` | `android-15.0.0_r1` | `ap3a` | 13 | 1 | [35](../locks/35.json) |
-| `36` | `android-16.0.0_r1` | `bp2a` | 17 | 1 | [36](../locks/36.json) |
-| `36.1` | `android-16.0.0_r4` | `bp4a` | 20 | 1 | [36.1](../locks/36.1.json) |
-| `37.0` | `android-17.0.0_r1` | `cp2a` | 22 | 1 | [37.0](../locks/37.0.json) |
-| `37.1` | `android-17.0.0_r2` ([QPR1 inputs](provenance.md#android-17-qpr1)) | `cp3a` | 23 | 1 | [37.1](../locks/37.1.json) |
-| `37.2` | `android-17.0.0_r2` | `cp4a` | 24 | 1 | [37.2](../locks/37.2.json) |
+| `28` | `android-9.0.0_r1` | [version defaults](https://android.googlesource.com/platform/build/+/57adea3c0d8722ec23a487122d85c853f7a93d44/core/version_defaults.mk) | 0 | 1 | [28](../locks/28.json) |
 
 Each build reads [common.json](../locks/common.json) and the selected platform lock. The common lock pins the JDK, AOSP Host Tools, Build Tools and sources shared by all versions. Each platform lock pins its own source revision, API data and remaining dependencies.
 
@@ -39,7 +40,7 @@ Each build reads [common.json](../locks/common.json) and the selected platform l
 
 The build checks AOSP Java stub sources against the frozen public and System signatures. A matching source snapshot preserves declaration owners, annotations and package documentation. If a preview differs from the final API, Metalava generates the public stubs from the frozen signatures and recovered public and protected overrides. From API 31, clients can call `WifiNetworkSpecifier.redact()` with the public SDK, while `NetworkSpecifier.redact()` requires the System stubs. See [source selection](provenance.md).
 
-Metalava preserves nullability annotations in the generated stubs. Kotlin uses them when checking calls and generating argument checks for callbacks. Many `java.*` and `org.json` declarations use `RecentlyNonNull` and `RecentlyNullable` to keep the platform SDK's warning behavior. For example, `HashMap.compute` returns `@Nullable` on API 29 and `@RecentlyNullable` from API 30. Verification checks representative return types and parameters in both compiled JARs.
+Metalava preserves nullability annotations in the generated stubs. Kotlin uses them when checking calls and generating argument checks for callbacks. Many `java.*` and `org.json` declarations use `RecentlyNonNull` and `RecentlyNullable` to keep the platform SDK's warning behavior. For example, `HashMap.compute` returns `@RecentlyNullable` on API 28, `@Nullable` on API 29 and `@RecentlyNullable` from API 30. Verification checks representative return types and parameters in both compiled JARs.
 
 | Output | Use |
 | --- | --- |

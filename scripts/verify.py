@@ -1,6 +1,7 @@
 """Verify the released SDK layout and compile against both API surfaces."""
 
 from hashlib import sha256
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -46,12 +47,20 @@ def verify_layout(platform: Path, system: Path, lock: Lock) -> None:
         fetch(filename, lock["files"][filename])
     public = signature_classes(cached("public.txt"))
     system_delta = signature_classes(cached("system.txt"))
+    for name in lock["snapshots"]:
+        if Path(name).name == "system-declarations.txt":
+            system_delta |= signature_classes(ROOT / name)
     stub_sources = lock["files"]["aosp-public-stub-sources.jar"]
-    annotations = set(SDK_ANNOTATIONS)
     with tarfile.open(cached("metalava-annotations.tar.gz")) as sources:
-        for name in ("FlaggedApi", "RequiresFlag"):
-            if f"android/annotation/{name}.java" in sources.getnames():
-                annotations.add(f"android/annotation/{name}.class")
+        annotations = {
+            name
+            for name in (
+                *SDK_ANNOTATIONS,
+                "android/annotation/FlaggedApi.class",
+                "android/annotation/RequiresFlag.class",
+            )
+            if name.removesuffix(".class") + ".java" in sources.getnames()
+        }
     notices = {
         name: spec["sha256"]
         for name, spec in lock["files"].items()
@@ -76,15 +85,25 @@ def verify_layout(platform: Path, system: Path, lock: Lock) -> None:
         ("service_actions", "android.service.autofill.AutofillService"),
     ):
         assert value in (data / f"{index}.txt").read_text().splitlines(), index
+    optional = platform / "optional"
+    libraries = json.loads((optional / "optional.json").read_bytes())
+    expected = {
+        "android.test.base",
+        "android.test.mock",
+        "android.test.runner",
+        "org.apache.http.legacy",
+    }
+    if int(major) >= 29:
+        expected.add("android.car")
+    assert {(lib["name"], lib["jar"]) for lib in libraries} == {
+        (name, f"{name}.jar") for name in expected
+    }
+    assert {p.stem for p in optional.glob("*.jar")} == expected
     for path in (
         platform / "android.jar",
         core_jar if int(major) >= 30 else data / "layoutlib.jar",
         system,
-        platform / "optional/android.car.jar",
-        platform / "optional/org.apache.http.legacy.jar",
-        platform / "optional/android.test.base.jar",
-        platform / "optional/android.test.mock.jar",
-        platform / "optional/android.test.runner.jar",
+        *(optional / lib["jar"] for lib in libraries),
         platform / "uiautomator.jar",
     ):
         with ZipFile(path) as archive:
@@ -133,8 +152,6 @@ def verify_layout(platform: Path, system: Path, lock: Lock) -> None:
     if "android/os/Build$VERSION_CODES_FULL.class" in public or minor:
         assert f"ro.build.version.sdk_full={major}.{minor or '0'}" in build
     assert "AndroidVersion.IsBaseSdk=true" in properties
-    assert "wear-sdk" not in (platform / "optional/optional.json").read_text()
-    assert not (platform / "optional/wear-sdk.jar").exists()
     assert (data / "annotations.zip").is_file()
     for directory in ("skins", "templates"):
         assert (platform / directory / "NOTICE.txt").is_file()
@@ -142,9 +159,11 @@ def verify_layout(platform: Path, system: Path, lock: Lock) -> None:
     activity = history.find("class[@name='android/app/Activity']")
     assert activity is not None and activity.get("since") == "1"
     with ZipFile(platform / "android-stubs-src.jar") as source:
-        assert {"android/app/Activity.java", "java/lang/Object.java"} <= set(
-            source.namelist()
-        )
+        root = "src/" if int(major) < 29 else ""
+        for name in ("android/app/Activity.java", "java/lang/Object.java"):
+            assert root + name in source.namelist()
+        if root:
+            assert root + "android/nfc/overview.html" in source.namelist()
 
 
 def verify_compilation(
@@ -181,6 +200,10 @@ def verify_compilation(
                 jar,
                 method,
             )
+    with ZipFile(system) as archive:
+        assert ("android/provider/DeviceConfig.class" in archive.namelist()) == (
+            int(major) >= 29
+        )
     if int(major) >= 30:
         processor = run(
             jdk / "bin/javap", "-classpath", system, "android.webkit.PacProcessor"
@@ -211,7 +234,7 @@ def verify_compilation(
         "-bootclasspath",
         public,
         "-classpath",
-        mock,
+        os.pathsep.join(str(path) for path in sorted(mock.parent.glob("*.jar"))),
         TESTS / "PublicSdk.java",
     )
     run(javac, *args, "-bootclasspath", system, TESTS / "SystemSdk.java")

@@ -1,0 +1,36 @@
+// Signature format: 2.0
+package android.net.http {
+  abstract class Connection {
+    ctor protected Connection(android.content.Context, org.apache.http.HttpHost, android.net.http.RequestFeeder);
+    method public String toString();
+    field protected android.net.http.SslCertificate mCertificate;
+    field protected android.net.http.AndroidHttpClientConnection mHttpClientConnection;
+  }
+  public class HttpsConnection extends android.net.http.Connection {
+  }
+  class Request {
+    method public String toString();
+    method public void handleSslErrorResponse(boolean);
+  }
+  interface RequestFeeder {
+    method public abstract android.net.http.Request getRequest();
+    method public abstract android.net.http.Request getRequest(org.apache.http.HttpHost);
+    method public abstract boolean haveRequest(org.apache.http.HttpHost);
+    method public abstract void requeueRequest(android.net.http.Request);
+  }
+  public class RequestQueue implements android.net.http.RequestFeeder {
+  }
+}
+package org.apache.commons.codec.net {
+  abstract class RFC1522Codec {
+    method protected String encodeText(String, String) throws org.apache.commons.codec.EncoderException, java.io.UnsupportedEncodingException;
+    method protected String decodeText(String) throws org.apache.commons.codec.DecoderException, java.io.UnsupportedEncodingException;
+    method protected abstract String getEncoding();
+    method protected abstract byte[] doEncoding(byte[]) throws org.apache.commons.codec.EncoderException;
+    method protected abstract byte[] doDecoding(byte[]) throws org.apache.commons.codec.DecoderException;
+  }
+  @Deprecated public class BCodec extends org.apache.commons.codec.net.RFC1522Codec implements org.apache.commons.codec.StringDecoder org.apache.commons.codec.StringEncoder {
+  }
+  @Deprecated public class QCodec extends org.apache.commons.codec.net.RFC1522Codec implements org.apache.commons.codec.StringDecoder org.apache.commons.codec.StringEncoder {
+  }
+}

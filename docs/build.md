@@ -20,6 +20,7 @@ make verify PLATFORM_VERSION=36
 
 | Platform version | Android source tag | Release configuration | Extension level | AOSStudio package revision | Platform lock |
 | --- | --- | --- | --- | --- | --- |
+| `31` | `android-12.0.0_r1` | [version defaults](https://android.googlesource.com/platform/build/+/e619b6d3edc987f01a131c15c484fd0c8f04778a/core/version_defaults.mk) | 0 | 1 | [31](../locks/31.json) |
 | `32` | `android-12.1.0_r1` | [version defaults](https://android.googlesource.com/platform/build/+/43eddfd0c92fb348b09fed5f75313aa3670ce8d0/core/version_defaults.mk) | 0 | 1 | [32](../locks/32.json) |
 | `33` | `android-13.0.0_r1` | [version defaults](https://android.googlesource.com/platform/build/+/2879d3117d81bca5338c34b8faa3cf7bfe907b21/core/version_defaults.mk) | 3 | 1 | [33](../locks/33.json) |
 | `34` | `android-14.0.0_r1` | [version defaults](https://android.googlesource.com/platform/build/+/897e2ff8232b9f7a96493855e57f7a01f999109e/core/version_defaults.mk) | 7 | 1 | [34](../locks/34.json) |

@@ -1,3 +1,4 @@
+import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.tree.MethodTree;
 import com.sun.source.util.JavacTask;
@@ -86,38 +87,99 @@ class DeclaredOverrides {
             var task = (JavacTask) compiler.getTask(null, files, diagnostic -> {}, options, null, sources);
             var units = task.parse();
             task.analyze();
+            var root = Path.of(args[1]);
+            boolean doclava = Files.isDirectory(root.resolve("src"));
+            if (doclava) root = root.resolve("src");
+            var stubs = new ArrayList<Path>();
+            var additions = new HashMap<String, StringBuilder>();
+            var finals = new HashMap<String, Set<Method>>();
             for (var unit : units) {
                 String file = Path.of(unit.getSourceFile().toUri()).getFileName().toString();
                 String qualified = unit.getPackageName() + "." + file.replace(".java", "");
                 var owner = task.getElements().getTypeElement(qualified);
-                String name = internalName(task.getElements(), owner);
-                var type = snapshot.get(name);
-                if (type == null) continue;
-                var additions = new StringBuilder();
-                for (var method : ElementFilter.methodsIn(owner.getEnclosedElements())) {
-                    if (method.getAnnotation(Override.class) == null) continue;
-                    var modifiers = method.getModifiers();
-                    boolean isPublic = modifiers.contains(Modifier.PUBLIC);
-                    if (!isPublic && !modifiers.contains(Modifier.PROTECTED)) continue;
-                    String desc = descriptor(task, method);
-                    if (desc == null) continue;
-                    var member = new Method(method.getSimpleName().toString(), desc);
-                    if (type.methods().containsKey(member)
-                            || !isInherited(hierarchy, type, member, new HashSet<>())) continue;
-                    var params = new ArrayList<String>();
-                    for (var param : method.getParameters()) {
-                        params.add(param.asType() + " " + param.getSimpleName());
+                stubs.add(root.resolve(qualified.replace('.', '/') + ".java"));
+                var owners = new ArrayList<TypeElement>();
+                owners.add(owner);
+                for (int i = 0; i < owners.size(); i++) {
+                    var current = owners.get(i);
+                    String name = internalName(task.getElements(), current);
+                    var type = snapshot.get(name);
+                    if (type == null) continue;
+                    owners.addAll(ElementFilter.typesIn(current.getEnclosedElements()));
+                    for (var method : ElementFilter.methodsIn(current.getEnclosedElements())) {
+                        if (!doclava && method.getAnnotation(Override.class) == null) continue;
+                        var modifiers = method.getModifiers();
+                        boolean isPublic = modifiers.contains(Modifier.PUBLIC);
+                        if (!isPublic && !modifiers.contains(Modifier.PROTECTED)) continue;
+                        String desc = descriptor(task, method);
+                        if (desc == null) continue;
+                        var member = new Method(method.getSimpleName().toString(), desc);
+                        var access = type.methods().get(member);
+                        if (access != null) {
+                            if (doclava && modifiers.contains(Modifier.FINAL)
+                                    && (access & Opcodes.ACC_FINAL) == 0) {
+                                finals.computeIfAbsent(name, k -> new HashSet<>()).add(member);
+                            }
+                            continue;
+                        }
+                        if (modifiers.contains(Modifier.STATIC)
+                                || !isInherited(hierarchy, type, member, new HashSet<>())) continue;
+                        String doc = task.getElements().getDocComment(method);
+                        if (doclava && doc != null && (doc.contains("@hide") || doc.contains("@removed"))) continue;
+                        var params = new ArrayList<String>();
+                        for (var param : method.getParameters()) {
+                            params.add(param.asType() + " " + param.getSimpleName());
+                        }
+                        var body = additions.computeIfAbsent(name, k -> new StringBuilder());
+                        body.append(isPublic ? "public " : "protected ")
+                                .append(method.getReturnType()).append(" ").append(member.name())
+                                .append("(").append(String.join(", ", params)).append(")");
+                        if (!method.getThrownTypes().isEmpty()) {
+                            body.append(" throws ").append(String.join(", ",
+                                    method.getThrownTypes().stream().map(Object::toString).toList()));
+                        }
+                        body.append(" { throw new RuntimeException(\"Stub!\"); }\n\n");
                     }
-                    additions.append(isPublic ? "public " : "protected ")
-                            .append(method.getReturnType()).append(" ").append(member.name())
-                            .append("(").append(String.join(", ", params))
-                            .append(") { throw new RuntimeException(\"Stub!\"); }\n\n");
                 }
-                if (!additions.isEmpty()) {
-                    Path path = Path.of(args[1], name + ".java");
-                    String source = Files.readString(path);
-                    int end = source.lastIndexOf('}');
-                    Files.writeString(path, source.substring(0, end) + additions + source.substring(end));
+            }
+            var edit = (JavacTask) compiler.getTask(null, files, diagnostic -> {}, options, null,
+                    files.getJavaFileObjectsFromPaths(stubs));
+            var targets = edit.parse();
+            edit.analyze();
+            var trees = Trees.instance(edit);
+            var positions = trees.getSourcePositions();
+            for (var unit : targets) {
+                var edits = new TreeMap<Integer, String>();
+                new TreePathScanner<Void, Void>() {
+                    @Override
+                    public Void visitClass(ClassTree tree, Void unused) {
+                        if (trees.getElement(getCurrentPath()) instanceof TypeElement owner) {
+                            var body = additions.get(internalName(edit.getElements(), owner));
+                            if (body != null) {
+                                edits.put(Math.toIntExact(positions.getEndPosition(unit, tree)) - 1, body.toString());
+                            }
+                        }
+                        return super.visitClass(tree, unused);
+                    }
+
+                    @Override
+                    public Void visitMethod(MethodTree tree, Void unused) {
+                        if (tree.getReturnType() != null
+                                && trees.getElement(getCurrentPath()) instanceof ExecutableElement method
+                                && method.getEnclosingElement() instanceof TypeElement owner) {
+                            var members = finals.get(internalName(edit.getElements(), owner));
+                            if (members != null && members.contains(new Method(
+                                    method.getSimpleName().toString(), descriptor(edit, method)))) {
+                                edits.put(Math.toIntExact(positions.getStartPosition(unit, tree.getReturnType())), "final ");
+                            }
+                        }
+                        return null;
+                    }
+                }.scan(unit, null);
+                if (!edits.isEmpty()) {
+                    var source = new StringBuilder(unit.getSourceFile().getCharContent(false));
+                    edits.descendingMap().forEach((at, body) -> source.insert(at.intValue(), body));
+                    Files.writeString(Path.of(unit.getSourceFile().toUri()), source);
                 }
             }
         }

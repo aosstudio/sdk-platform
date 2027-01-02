@@ -61,6 +61,8 @@ def verify_layout(platform: Path, system: Path, lock: Lock) -> None:
             )
             if name.removesuffix(".class") + ".java" in sources.getnames()
         }
+    if lock["files"]["metalava-annotations.tar.gz"]["role"] == "compile-annotations":
+        annotations.clear()
     notices = {
         name: spec["sha256"]
         for name, spec in lock["files"].items()
@@ -87,12 +89,11 @@ def verify_layout(platform: Path, system: Path, lock: Lock) -> None:
         assert value in (data / f"{index}.txt").read_text().splitlines(), index
     optional = platform / "optional"
     libraries = json.loads((optional / "optional.json").read_bytes())
-    expected = {
-        "android.test.base",
-        "android.test.mock",
-        "android.test.runner",
-        "org.apache.http.legacy",
-    }
+    expected = {"org.apache.http.legacy"}
+    if int(major) >= 28:
+        expected.update(
+            ("android.test.base", "android.test.mock", "android.test.runner")
+        )
     if int(major) >= 29:
         expected.add("android.car")
     assert {(lib["name"], lib["jar"]) for lib in libraries} == {
@@ -162,7 +163,7 @@ def verify_layout(platform: Path, system: Path, lock: Lock) -> None:
         root = "src/" if int(major) < 29 else ""
         for name in ("android/app/Activity.java", "java/lang/Object.java"):
             assert root + name in source.namelist()
-        if root:
+        if int(major) == 28:
             assert root + "android/nfc/overview.html" in source.namelist()
 
 
@@ -211,7 +212,8 @@ def verify_compilation(
         assert "android.webkit.PacProcessor getInstance();" in processor
     # API 34 lists this method in removed.txt. API 35 restored it in current.txt
     # even though the implementation still carries @hide.
-    mock = platform / "optional/android.test.mock.jar"
+    optional = platform / "optional"
+    mock = optional / "android.test.mock.jar" if int(major) >= 28 else public
     methods = run(
         jdk / "bin/javap", "-classpath", mock, "android.test.mock.MockPackageManager"
     )
@@ -234,7 +236,7 @@ def verify_compilation(
         "-bootclasspath",
         public,
         "-classpath",
-        os.pathsep.join(str(path) for path in sorted(mock.parent.glob("*.jar"))),
+        os.pathsep.join(str(path) for path in sorted(optional.glob("*.jar"))),
         TESTS / "PublicSdk.java",
     )
     run(javac, *args, "-bootclasspath", system, TESTS / "SystemSdk.java")

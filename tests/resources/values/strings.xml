@@ -1,3 +1,6 @@
 <resources>
     <string name="app_name">SDK Platform Verification</string>
+    <style name="SdkPlatformProbe">
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
 </resources>

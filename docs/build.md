@@ -33,6 +33,7 @@ make verify PLATFORM_VERSION=36
 | `30` | `android-11.0.0_r1` | [version defaults](https://android.googlesource.com/platform/build/+/9d2242d67e673ed357812999705a7b91be3a1f58/core/version_defaults.mk) | 0 | 1 | [30](../locks/30.json) |
 | `29` | `android-10.0.0_r1` | [version defaults](https://android.googlesource.com/platform/build/+/475fb5e5aa709812a799c2c411568b3cd12bf50e/core/version_defaults.mk) | 0 | 1 | [29](../locks/29.json) |
 | `28` | `android-9.0.0_r1` | [version defaults](https://android.googlesource.com/platform/build/+/57adea3c0d8722ec23a487122d85c853f7a93d44/core/version_defaults.mk) | 0 | 1 | [28](../locks/28.json) |
+| `27` | `android-8.1.0_r1` | [version defaults](https://android.googlesource.com/platform/build/+/ecdd8178179eb066749e0caefdc18deea8e07b70/core/version_defaults.mk) | 0 | 1 | [27](../locks/27.json) |
 
 Each build reads [common.json](../locks/common.json) and the selected platform lock. The common lock pins the JDK, AOSP Host Tools, Build Tools and sources shared by all versions. Each platform lock pins its own source revision, API data and remaining dependencies.
 
@@ -53,4 +54,4 @@ Select the same version in **Release** on `main` to publish the Nightly platform
 
 For example, `android-17.0.0_r2` supplies Android 17 QPR2 with [API 37.2](https://android.googlesource.com/platform/build/release/+/1dd4bb079b8d31788dded6bb16758b868944e225/flag_values/cp4a/RELEASE_PLATFORM_SDK_VERSION_FULL.textproto) and [extension 24](https://android.googlesource.com/platform/build/release/+/1dd4bb079b8d31788dded6bb16758b868944e225/flag_values/cp4a/RELEASE_PLATFORM_SDK_EXTENSION_VERSION.textproto). The first AOSStudio package uses revision 1, matching the [AOSP default](https://android.googlesource.com/platform/build/release/+/1dd4bb079b8d31788dded6bb16758b868944e225/flag_declarations/RELEASE_PLATFORM_SDK_PACKAGE_REVISION.textproto). Google's SDK Platform 37.2 revision 2 belongs to a separate distribution. Keep comparison installations in a separate SDK root.
 
-The Wear vendor stub and its optional-library index entry are omitted. The five remaining entries follow the fixed AOSP package definition. [AOSP packaging definition](https://android.googlesource.com/platform/development/+/4dafd114fab3c3d9543a5aff0ad097f479915176/build/Android.bp)
+The Wear vendor stub and its optional-library index entry are omitted. API 27 ships Apache HTTP as its only optional library. API 28 moves the three Android test libraries out of the framework JAR. API 29 and later also ship Car, following the [AOSP packaging definition](https://android.googlesource.com/platform/development/+/4dafd114fab3c3d9543a5aff0ad097f479915176/build/Android.bp).

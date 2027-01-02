@@ -81,7 +81,9 @@ def stage(lock: Lock) -> None:
     notices = WORK / "NOTICES"
     texts = {}
     for name, spec in lock["files"].items():
-        if spec["role"] == "source":
+        if spec["role"] in {"source", "compile-annotations", "doclava-values"} or (
+            spec["role"] == "framework-override" and name.endswith(".tar.gz")
+        ):
             extract(cached(name), SOURCES / name.removesuffix(".tar.gz"))
         elif spec["role"] == "stub-notice":
             notices.mkdir(exist_ok=True)
@@ -199,24 +201,70 @@ def compile_stubs(
     return source
 
 
+def source_groups(signature: Path) -> dict[str, list[str]]:
+    # Keep nested classes in the same compilation unit as their outer class.
+    groups: dict[str, list[str]] = {}
+    for line in signature.read_text().splitlines():
+        if line.startswith("package "):
+            package = line.split()[1].replace(".", "/")
+        elif match := re.match(r"^  .*?\b(?:class|interface|enum) ([\w$]+).*\{$", line):
+            key = f"{package}/{match[1]}.java"
+            groups.setdefault(key, []).append(line)
+        elif line.startswith("    "):
+            groups[key].append(line)
+    return groups
+
+
 def public_signatures(
-    api: Path, source_role: str, system: list[Path]
+    api: Path, source_role: str, system: list[Path], lock: Lock
 ) -> tuple[Path, Path]:
     public = api / "public.txt"
     baseline = WORK / "signature-classes.jar"
-    compile_stubs("signature", [public], [ANNOTATIONS], baseline)
+    generated = compile_stubs("signature", [public], [ANNOTATIONS], baseline)
     combined = WORK / "system-signature-classes.jar"
     compile_stubs("system-signature", [public, *system], [ANNOTATIONS], combined)
     upstream = WORK / "upstream-public-stubs"
     # Javadoc imports may reference System types absent from the public API.
     candidate = WORK / "snapshot.jar"
     classes = WORK / "classes/snapshot"
+    previous = api / "previous-public.txt"
+    updated: set[str] = set()
+    if previous.is_file():
+        # A maintenance release may have signatures but no source snapshot.
+        # Reuse only unchanged compilation units from the previous release.
+        prior = source_groups(previous)
+        current = source_groups(public)
+        updated = {name for name in current if current[name] != prior.get(name)}
+        # An override can change owners without changing a signature file.
+        overrides = api / "overrides"
+        overrides.mkdir(exist_ok=True)
+        for name, spec in lock["files"].items():
+            updated.update(spec.get("overrides", []))
+            if spec["role"] == "framework-override" and name.endswith(".java"):
+                updated.add(spec["url"].split("/java/")[1].split("?")[0])
+        for name, spec in lock["files"].items():
+            if spec["role"] not in {
+                "doclava-values",
+                "framework-override",
+            } or not name.endswith(".tar.gz"):
+                continue
+            prefix = spec["url"].partition("/java/")[2].removesuffix(".tar.gz")
+            tree = SOURCES / name.removesuffix(".tar.gz")
+            for unit in sorted(updated):
+                source = tree / unit.removeprefix(prefix + "/")
+                target = overrides / source.name
+                if source.is_file() and not target.exists():
+                    copyfile(source, target)
+        if prior.keys() - current.keys():
+            raise ValueError("Previous source snapshot contains removed classes")
     with ZipFile(cached("aosp-public-stub-sources.jar")) as archive:
         sources = []
         for name in archive.namelist():
             if name.endswith(".html"):
                 archive.extract(name, upstream)
             if not name.endswith(".java"):
+                continue
+            if name.removeprefix("src/") in updated:
                 continue
             source = Path(archive.extract(name, upstream))
             # Some source JARs include the annotation helpers. Compile against
@@ -235,6 +283,11 @@ def public_signatures(
                 source.parent.mkdir(parents=True, exist_ok=True)
                 source.write_bytes(cleaned)
             sources.append(source)
+    for unit in sorted(updated):
+        target = upstream / "src" / unit
+        target.parent.mkdir(parents=True, exist_ok=True)
+        copyfile(generated / unit, target)
+        sources.append(target)
     javac("snapshot", sources, classes, [ANNOTATIONS, combined])
     jar(candidate, classes)
     implementations = sorted((api / "overrides").glob("*.java"))
@@ -358,8 +411,43 @@ def implicit_attributes(framework: Path) -> list[Path]:
     return [archive]
 
 
+def public_attributes(public: Path) -> dict[str, str]:
+    body = public.read_text().split("class R.attr {", 1)[1].split("\n  }", 1)[0]
+    return dict(re.findall(r"field .*? int (\w+) = (\d+);", body))
+
+
+def complete_attributes(api: Path, values: Path) -> None:
+    # A maintenance SDK can publish an attribute after the platform tag.
+    # Use the SDK for its ID and the next framework for the value definitions.
+    attrs = public_attributes(api / "public.txt")
+    published = ElementTree.parse(values / "public.xml")
+    existing = {e.attrib["name"] for e in published.findall("public[@type='attr']")}
+    newer = ElementTree.parse(api / "next-attrs.xml")
+    extra = ElementTree.Element("resources")
+    for name in sorted(attrs.keys() - existing):
+        attr = newer.find(f".//attr[@name='{name}']")
+        if attr is None:
+            raise ValueError(f"No framework definition for {name}")
+        extra.append(attr)
+        ElementTree.SubElement(
+            extra, "public", type="attr", name=name, id=f"0x{int(attrs[name]):08x}"
+        )
+    ElementTree.ElementTree(extra).write(values / "sdk_attrs.xml", encoding="utf-8")
+
+
 def build_framework(lock: Lock) -> Path:
     framework = SOURCES / "framework-res"
+    # Old AAPT accepted apostrophes in unquoted words. Escape only plain
+    # string bodies in the compilation tree, after copying the IDE resources.
+    strings = framework / "res/values/strings.xml"
+    text = strings.read_text()
+    escaped = re.sub(
+        r'(<string\b[^>]*>)([^<"]*)(</string>)',
+        lambda m: m[1] + re.sub(r"(?<=\w)'(?=\w)", r"\\'", m[2]) + m[3],
+        text,
+    )
+    if text != escaped:
+        strings.write_text(escaped)
     resources = WORK / "framework-res-compiled.zip"
     apk = WORK / "framework-res.apk"
     aapt2 = tool("aapt2")
@@ -629,7 +717,13 @@ def optional_libraries(platform: Path, public: Path) -> None:
         compile_stubs(name, inputs, classpath, optional / f"{name}.jar")
 
     test_jars: list[Path] = []
-    for package in ("base", "mock", "runner"):
+    # Before the test libraries split out, their classes lived in android.jar.
+    packages = (
+        ("base", "mock", "runner")
+        if (SOURCES / "android-test-base-api").is_dir()
+        else ()
+    )
+    for package in packages:
         name = f"android.test.{package}"
         classpath = [public, ANNOTATIONS, *test_jars]
         module = SOURCES / f"android-test-{package}"
@@ -695,6 +789,9 @@ def platform_data(lock: Lock, platform: Path, api: Path) -> None:
     )
     if (SOURCES / "sdk-fonts").is_dir():
         copytree(SOURCES / "sdk-fonts", data / "fonts")
+        for name, spec in lock["files"].items():
+            if spec["role"] == "sdk-font":
+                copyfile(cached(name), data / "fonts" / name)
     if "Bridge.java" in lock["files"]:
         classes = WORK / "classes/layoutlib"
         (api_jar,) = (
@@ -793,20 +890,33 @@ def framework_aidl(platform: Path, api: Path) -> None:
 def sdk_values(lock: Lock, data: Path) -> None:
     # Metalava sees @SdkConstant even on hidden and System-only declarations.
     # Replace the earlier owners' contributions without losing other modules.
-    for role in ("sdk-values-base", "sdk-values"):
+    for role in ("sdk-values-base", "sdk-values", "doclava-values"):
+        excluded: Counter[str] = Counter()
         source = SOURCES / role
         for name, spec in lock["files"].items():
             if spec["role"] != role:
                 continue
             if spec.get("format") == "gitiles-tree":
                 tree = SOURCES / name.removesuffix(".tar.gz")
-                extract(cached(name), tree)
+                if not tree.exists():
+                    extract(cached(name), tree)
                 # SDK constants can be hidden. Include their declaring sources
                 # and the annotation definition, without loading entire modules.
                 for file in tree.rglob("*.java"):
                     text = file.read_text()
                     if file.name != "SdkConstant.java" and "@SdkConstant" not in text:
                         continue
+                    if role == "doclava-values":
+                        # Doclava tested the field's Javadoc, even on a hidden class.
+                        for block in text.split("/**")[1:]:
+                            doc, _, declaration = block.partition("*/")
+                            if "@hide" in doc or "@removed" in doc:
+                                value = re.match(
+                                    r'[^;{}]*?@SdkConstant\s*\([^;]*?=\s*"([^"]+)"\s*;',
+                                    declaration,
+                                )
+                                if value:
+                                    excluded[value[1]] += 1
                     package = re.search(r"^package ([\w.]+);", text, re.M)
                     if package:
                         folder = source / package[1].replace(".", "/")
@@ -850,6 +960,7 @@ def sdk_values(lock: Lock, data: Path) -> None:
         for path in output.glob("*.txt"):
             # Distinct fields can publish the same action string.
             values = Counter(path.read_text().splitlines())
+            values -= excluded
             if not values or path.name == "widgets.txt":
                 continue
             index = data / path.name
@@ -863,6 +974,31 @@ def sdk_values(lock: Lock, data: Path) -> None:
             index.write_text(
                 "".join(entry + "\n" for entry in sorted(entries.elements()))
             )
+
+
+def trim_history(path: Path, public: Path, level: int) -> None:
+    # Preview histories can assign already released R fields to the next API.
+    fields = public_attributes(public)
+    history = ElementTree.parse(path)
+    for owner in list(history.getroot()):
+        if int(owner.get("since", "1")) > level:
+            history.getroot().remove(owner)
+            continue
+        for member in list(owner):
+            if int(member.get("since", "1")) > level:
+                if (
+                    owner.get("name") == "android/R$attr"
+                    and member.tag == "field"
+                    and member.get("name") in fields
+                ):
+                    member.set("since", str(level))
+                else:
+                    owner.remove(member)
+        for entry in [owner, *owner]:
+            for key in ("deprecated", "removed"):
+                if int(entry.get(key, "0")) > level:
+                    del entry.attrib[key]
+    history.write(path, encoding="utf-8", xml_declaration=True)
 
 
 def finalize_history(data: Path, level: int) -> None:
@@ -946,16 +1082,24 @@ def build(lock: Lock) -> None:
     version = lock["version"]
     api = WORK / "api"
     copytree(ROOT / "api" / version, api)
+    for path in lock["snapshots"]:
+        if (
+            Path(path).name == "apache-http-declarations.txt"
+            and not (api / Path(path).name).exists()
+        ):
+            copyfile(ROOT / path, api / Path(path).name)
     for name, spec in lock["files"].items():
-        if spec["role"] == "api":
+        if spec["role"] in {"api", "next-history"}:
             copyfile(cached(name), api / name)
-        elif spec["role"] == "framework-override":
+        elif spec["role"] == "framework-override" and name.endswith(".java"):
             (api / "overrides").mkdir(exist_ok=True)
             copyfile(cached(name), api / "overrides" / name)
         elif spec["role"] == "platform-metadata":
             copyfile(cached(name), api / "metadata" / name)
     platform = WORK / f"android-{version}"
     platform.mkdir()
+    if (api / "next-attrs.xml").is_file():
+        complete_attributes(api, SOURCES / "framework-res/res/values")
     platform_data(lock, platform, api)
 
     annotation_classes = WORK / "classes/annotations"
@@ -971,7 +1115,7 @@ def build(lock: Lock) -> None:
     system_api = [signature_file(api / "system.txt", "system")]
     if (api / "system-declarations.txt").is_file():
         system_api.append(api / "system-declarations.txt")
-    signatures = public_signatures(api, source_role, system_api)
+    signatures = public_signatures(api, source_role, system_api, lock)
     upstream = WORK / "upstream-public-stubs"
     released = source_role == "public-api-sources"
     if not released and (WORK / "snapshot-matches.txt").read_text() == "false":
@@ -987,13 +1131,18 @@ def build(lock: Lock) -> None:
         copyfile(WORK / "snapshot.jar", public)
     jar(platform / "android-stubs-src.jar", public_src)
     resources = build_framework(lock)
-    assemble_public_jar(public, resources, platform / "android.jar")
+    if lock["files"]["metalava-annotations.tar.gz"]["role"] == "compile-annotations":
+        merge_stub_jar(platform / "android.jar", public, resources)
+    else:
+        assemble_public_jar(public, resources, platform / "android.jar")
     if "libcore-lambda.tar.gz" in lock["files"]:
         build_core(lock, public, platform / "core-for-system-modules.jar")
     optional_libraries(platform, public)
     data = platform / "data"
     framework_aidl(platform, api)
     sdk_values(lock, data)
+    if lock["files"]["api-versions.xml"]["role"] == "next-history":
+        trim_history(data / "api-versions.xml", api / "public.txt", int(version))
     if "next-api-versions.xml" in lock["files"]:
         finalize_history(data, int(version.partition(".")[0]))
     if "optional-history.xml" in lock["files"]:

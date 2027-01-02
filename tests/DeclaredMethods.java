@@ -51,6 +51,7 @@ class DeclaredMethods {
                 method(jar, "java/util/UUID", "equals", "(Ljava/lang/Object;)Z");
                 method(jar, "java/util/UUID", "hashCode", "()I");
                 method(jar, "android/animation/AnimatorSet", "cancel", "()V");
+                method(jar, "android/net/wifi/aware/PeerHandle", "equals", "(Ljava/lang/Object;)Z");
                 if (api >= 31) {
                     method(jar, "android/net/wifi/WifiNetworkSpecifier", "redact",
                             "()Landroid/net/NetworkSpecifier;");
@@ -97,9 +98,11 @@ class DeclaredMethods {
                 // Libcore nullability violations are warnings in the platform SDK.
                 var compute = method(jar, "java/util/HashMap", "compute",
                         "(Ljava/lang/Object;Ljava/util/function/BiFunction;)Ljava/lang/Object;");
-                require(compute.invisibleAnnotations, api == 29
+                if (api >= 28) {
+                    require(compute.invisibleAnnotations, api == 29
                                 ? "Landroid/annotation/Nullable;" : "Landroidx/annotation/RecentlyNullable;",
-                        path + " HashMap.compute");
+                            path + " HashMap.compute");
+                }
                 var optString = method(jar, "org/json/JSONObject", "optString",
                         "(Ljava/lang/String;)Ljava/lang/String;");
                 if (api >= 29) {

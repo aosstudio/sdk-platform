@@ -1,0 +1,9 @@
+ro.build.id=OPM1.171019.011
+ro.build.version.incremental=OPM1.171019.011
+ro.build.version.sdk=27
+ro.build.version.preview_sdk=0
+ro.build.version.codename=REL
+ro.build.version.all_codenames=REL
+ro.build.version.release=8.1.0
+ro.build.version.security_patch=2017-12-05
+ro.build.version.base_os=
